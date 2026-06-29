@@ -27,10 +27,12 @@
 **********************************************************************/
 
 #include <cstddef>
-#include <QApplication>
 #include <QFileInfo>
-#include <QMessageBox>
 #include <QTextStream>
+#ifndef Q_OS_WASM
+#include <QApplication>
+#include <QMessageBox>
+#endif
 #include "rs_debug.h"
 #include "rs_dialogfactory.h"
 #include "rs_dialogfactoryinterface.h"
@@ -81,6 +83,7 @@ bool RS_FileIO::fileImport(RS_Graphic& graphic, const QString& file,
                     return errorCallback(!graphic.isEmpty(), filter->lastError());
                 }
 
+#ifndef Q_OS_WASM
                 QApplication::restoreOverrideCursor();  // disable WaitCursor for messagebox
 
                 QString strTitle {QObject::tr("Error", "fileImport")};
@@ -124,6 +127,7 @@ bool RS_FileIO::fileImport(RS_Graphic& graphic, const QString& file,
                                            QMessageBox::NoButton);
                 }
                 QApplication::setOverrideCursor( QCursor(Qt::WaitCursor));
+#endif // Q_OS_WASM
             }
 
             return bImported;

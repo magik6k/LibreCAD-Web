@@ -71,7 +71,9 @@
 #include "rs_dimradial.h"
 #include "rs_ellipse.h"
 #include "rs_filterdxfrw.h"
+#ifndef Q_OS_WASM
 #include "rs_graphicview.h"
+#endif
 #include "rs_hatch.h"
 #include "rs_image.h"
 #include "rs_insert.h"
@@ -1336,6 +1338,7 @@ void RS_FilterDXFRW::addVport(const DRW_Vport &data) {
         data.grid == 1? m_graphic->setGridOn(true):m_graphic->setGridOn(false);
         m_graphic->setIsometricGrid(data.snapStyle);
         m_graphic->setIsoView( (RS2::IsoGridViewType)data.snapIsopair);
+#ifndef Q_OS_WASM
         RS_GraphicView *gv = m_graphic->getGraphicView();  // fixme - sand - review this dependency
         if (gv ) {
             double width = data.height * data.ratio;
@@ -1349,6 +1352,7 @@ void RS_FilterDXFRW::addVport(const DRW_Vport &data) {
             int oy = gv->getHeight() - data.center.y*2*factorX;
             gv->getViewPort()->justSetOffsetAndFactor(ox, oy, factorX);
         }
+#endif // Q_OS_WASM
     }
 }
 
@@ -6592,6 +6596,7 @@ void RS_FilterDXFRW::writeVports(){
         vp.gridBehavior = 7; //auto
         vp.gridSpacing.y = 10;
     }
+#ifndef Q_OS_WASM
     RS_GraphicView *gv = m_graphic->getGraphicView();
     if (gv) {
         LC_GraphicViewport *viewport = gv->getViewPort();
@@ -6601,6 +6606,7 @@ void RS_FilterDXFRW::writeVports(){
         vp.center.x = (gv->getWidth() - viewport->getOffsetX()) / (fac.x * 2.0);
         vp.center.y = (gv->getHeight() - viewport->getOffsetY()) / (fac.y * 2.0);
     }
+#endif // Q_OS_WASM
     if (m_dwgW) {
         m_dwgW->addVport(&vp);
         return;

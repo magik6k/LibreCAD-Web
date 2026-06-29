@@ -34,7 +34,6 @@
 #include "muParser.h"
 #include "rs_arc.h"
 #include "rs_filterdxfrw.h"
-#include "rs_graphicview.h"
 #include "rs_information.h"
 #include "rs_line.h"
 #include "rs_math.h"

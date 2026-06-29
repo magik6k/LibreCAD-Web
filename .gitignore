@@ -99,7 +99,7 @@ scripts/PWD
 *.orig
 *.user
 
-core
+/core
 *.core
 vgcore.*
 core.*
