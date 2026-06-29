@@ -24,7 +24,13 @@
 #ifndef LC_RELEASECHECKER_H
 #define LC_RELEASECHECKER_H
 
+#include <QDateTime>
+#include <QObject>
+#include <QString>
+#include <QVector>
+#ifndef LC_NO_NETWORK
 #include <QNetworkReply>
+#endif
 
 class LC_ReleaseChecker;
 
@@ -109,7 +115,9 @@ signals:
     void updatesAvailable() const;
 protected:
     bool m_emitSignalIfNoNewVersion;
+#ifndef LC_NO_NETWORK
     QNetworkAccessManager m_WebCtrl;
+#endif
     LC_ReleaseInfo getOwnReleaseInfo(const QString& tagName, bool preRelease) const;
     LC_TagInfo parseTagInfo(const QString &tagName) const;
 
@@ -117,7 +125,9 @@ protected:
     LC_ReleaseInfo m_latestRelease;
     LC_ReleaseInfo m_latestPreRelease;
 protected slots:
+#ifndef LC_NO_NETWORK
     void infoReceived(QNetworkReply* pReply);
+#endif
     void processReleasesJSON(const QByteArray &responseContent);
     void sortReleasesInfo(QVector<LC_ReleaseInfo> &list) const;
 };

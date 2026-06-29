@@ -86,7 +86,9 @@ bool LC_TagInfo::isBefore(const LC_TagInfo& other) const{
 
 LC_ReleaseChecker::LC_ReleaseChecker(const QString& ownTagName, bool ownPreRelease):
     m_ownReleaseInfo(getOwnReleaseInfo(ownTagName, ownPreRelease)){
+#ifndef LC_NO_NETWORK
     connect(&m_WebCtrl, &QNetworkAccessManager::finished, this, &LC_ReleaseChecker::infoReceived);
+#endif
 }
 
 LC_ReleaseInfo LC_ReleaseChecker::getOwnReleaseInfo(const QString& tagName, bool preRelease) const{
@@ -99,6 +101,7 @@ LC_ReleaseInfo LC_ReleaseChecker::getOwnReleaseInfo(const QString& tagName, bool
 
 #define TEST_JSON_PARSING_
 void LC_ReleaseChecker::checkForNewVersion(bool forceCheck) {
+#ifndef LC_NO_NETWORK
   #ifndef TEST_JSON_PARSING
     m_emitSignalIfNoNewVersion = forceCheck;
     QUrl gitHubReleasesUrl("https://api.github.com/repos/LibreCAD/LibreCAD/releases");
@@ -113,8 +116,12 @@ void LC_ReleaseChecker::checkForNewVersion(bool forceCheck) {
 //    LC_ERR << resultStr;
     processReleasesJSON(responseContent);
 #endif
+#else
+    Q_UNUSED(forceCheck)
+#endif
 }
 
+#ifndef LC_NO_NETWORK
 void LC_ReleaseChecker::infoReceived(QNetworkReply *reply) {
     if(reply->error() == QNetworkReply::NoError) {
         QByteArray responseContent = reply->readAll();
@@ -126,6 +133,7 @@ void LC_ReleaseChecker::infoReceived(QNetworkReply *reply) {
     }
     reply->deleteLater();
 }
+#endif
 
 LC_TagInfo LC_ReleaseChecker::parseTagInfo(const QString &tagName) const {
     const QStringList &split = tagName.split(".");

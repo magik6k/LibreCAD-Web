@@ -22,7 +22,12 @@ find_package(WrapVulkanHeaders QUIET)
 
 # Explicitly disable Vulkan to avoid warnings
 set(QT_NO_VULKAN 1)
-find_package(Qt6 COMPONENTS Gui Core Widgets PrintSupport Svg Network REQUIRED)
+if(EMSCRIPTEN)
+    find_package(Qt6 COMPONENTS Gui Core Widgets Svg REQUIRED)
+    add_compile_definitions(LC_NO_PRINT LC_NO_NETWORK)
+else()
+    find_package(Qt6 COMPONENTS Gui Core Widgets PrintSupport Svg Network REQUIRED)
+endif()
 find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
 
 # LibreCAD only uses header-only Boost components.  The Windows CI installs
@@ -1583,6 +1588,11 @@ set(SHARED_SOURCES
     librecad/src/ui/view/qg_graphicview.h
 )
 
+if(EMSCRIPTEN)
+    list(FILTER SHARED_SOURCES EXCLUDE REGEX "lc_printing")
+    list(FILTER SHARED_SOURCES EXCLUDE REGEX "console_dxf2pdf")
+endif()
+
 set(MUPARSER_SOURCES
     libraries/muparser/include/muParser.h
     libraries/muparser/include/muParserBase.h
@@ -1621,9 +1631,15 @@ target_include_directories(librecad_lib PRIVATE
     ${SHARED_INCLUDES}
 )
 
-target_link_libraries(librecad_lib PRIVATE
-    Qt6::Core Qt6::Widgets Qt6::Gui Qt6::PrintSupport Qt6::Svg Qt6::Network
-)
+if(EMSCRIPTEN)
+    target_link_libraries(librecad_lib PRIVATE
+        Qt6::Core Qt6::Widgets Qt6::Gui Qt6::Svg
+    )
+else()
+    target_link_libraries(librecad_lib PRIVATE
+        Qt6::Core Qt6::Widgets Qt6::Gui Qt6::PrintSupport Qt6::Svg Qt6::Network
+    )
+endif()
 set_property(TARGET librecad_lib PROPERTY AUTOUIC_OPTIONS --connections string)
 
 if(WIN32)
@@ -1647,6 +1663,13 @@ set(MAIN_SOURCES
     ${LIBRECAD_RES}
 )
 
+if(EMSCRIPTEN)
+    list(FILTER MAIN_SOURCES EXCLUDE REGEX "console_dxf2pdf")
+    list(FILTER MAIN_SOURCES EXCLUDE REGEX "console_dxf2png")
+    list(FILTER MAIN_SOURCES EXCLUDE REGEX "console_dxf2dwg")
+    list(FILTER MAIN_SOURCES EXCLUDE REGEX "console_command_utils")
+endif()
+
 # Main executable
 qt_add_executable(librecad
     ${MAIN_SOURCES}
@@ -1666,10 +1689,17 @@ target_include_directories(librecad PRIVATE
 target_compile_definitions(librecad PRIVATE
     DWGSUPPORT
 )
-target_link_libraries(librecad PRIVATE
-   librecad_lib
-   Qt6::Core Qt6::Widgets Qt6::Gui Qt6::PrintSupport Qt6::Svg Qt6::Network
-)
+if(EMSCRIPTEN)
+    target_link_libraries(librecad PRIVATE
+       librecad_lib
+       Qt6::Core Qt6::Widgets Qt6::Gui Qt6::Svg
+    )
+else()
+    target_link_libraries(librecad PRIVATE
+       librecad_lib
+       Qt6::Core Qt6::Widgets Qt6::Gui Qt6::PrintSupport Qt6::Svg Qt6::Network
+    )
+endif()
 
 if(APPLE)
     install(TARGETS librecad
@@ -1754,7 +1784,7 @@ set(TS_FILES
 qt_add_translations(librecad TS_FILE_DIR ${TS_DIR} TS_FILES ${TS_FILES})
 
 # Optional ttf2lff
-if(FREETYPE_FOUND AND NOT WIN32)
+if(FREETYPE_FOUND AND NOT WIN32 AND NOT EMSCRIPTEN)
     add_executable(ttf2lff
         tools/ttf2lff/main.cpp)
     target_link_libraries(ttf2lff PRIVATE ${FREETYPE_LIBRARIES})
@@ -1764,8 +1794,10 @@ if(FREETYPE_FOUND AND NOT WIN32)
     )
 endif()
 
-add_subdirectory(libraries/lciconengine)
-add_subdirectory(plugins)
+if(NOT EMSCRIPTEN)
+    add_subdirectory(libraries/lciconengine)
+    add_subdirectory(plugins)
+endif()
 
 option(BUILD_TESTS "Build unit tests for LibreCAD" OFF)
 

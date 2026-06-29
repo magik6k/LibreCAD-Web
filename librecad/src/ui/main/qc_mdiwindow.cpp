@@ -29,8 +29,10 @@
 #include <QCloseEvent>
 #include <QDir>
 #include <QPainter>
+#ifndef LC_NO_PRINT
 #include <QPrintDialog>
 #include <QPrinter>
+#endif
 #include <QMdiArea>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -412,6 +414,7 @@ void QC_MDIWindow::slotFilePrint() {
     RS_DEBUG->print("QC_MDIWindow::slotFilePrint");
 
     //statusBar()->showMessage(tr("Printing..."));
+#ifndef LC_NO_PRINT
     QPrinter printer;
     QPrintDialog dialog(&printer, this);
     if (dialog.exec()) {
@@ -423,6 +426,7 @@ void QC_MDIWindow::slotFilePrint() {
 
         painter.end();
     };
+#endif
 
     //statusBar()->showMessage(tr("Ready."));
 }

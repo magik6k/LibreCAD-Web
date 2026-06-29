@@ -62,7 +62,9 @@
 #include "lc_namedviewslistwidget.h"
 #include "lc_penpalettewidget.h"
 #include "lc_penwizard.h"
+#ifndef LC_NO_PRINT
 #include "lc_printing.h"
+#endif
 #include "lc_plugininvoker.h"
 #include "lc_qtstatusbarmanager.h"
 #include "lc_quickinfowidget.h"
@@ -1363,9 +1365,11 @@ void QC_ApplicationWindow::slotFilePrint(bool printPDF) {
     RS_Graphic *graphic = w->getDocument()->getGraphic();
     if (graphic != nullptr) {
         showStatusMessage(tr("Printing..."));
+#ifndef LC_NO_PRINT
         using namespace LC_Printing;
         PrinterType type = printPDF ? PrinterType::PDF : PrinterType::Printer;
         LC_Printing::Print(*w, type);
+#endif
         showStatusMessage(tr("Printing complete"), 2000);
     }
 }

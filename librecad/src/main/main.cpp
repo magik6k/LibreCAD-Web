@@ -51,10 +51,12 @@
 #include <QTimer>
 #include <QToolBar>
 
+#ifndef __EMSCRIPTEN__
 #include "console_command_utils.h"
 #include "console_dxf2dwg.h"
 #include "console_dxf2pdf.h"
 #include "console_dxf2png.h"
+#endif
 #include "lc_application.h"
 #include "lc_crash_handler.h"
 #include "main.h"
@@ -286,6 +288,7 @@ int main(int argc, char** argv) {
     //
     //     dxf2pdf [options] ...
     //
+#ifndef __EMSCRIPTEN__
     const LC_Console::CommandContext consoleCommand =
         LC_Console::detectCommand(argc, argv, LC_Console::converterCommandNames());
     if (!consoleCommand.commandName.isEmpty()) {
@@ -307,6 +310,7 @@ int main(int argc, char** argv) {
         if (command == "dwg2dxf")
             return consoleDwg2dxf(argc, argv);
     }
+#endif
 
     RS_DEBUG->setLevel(RS_Debug::D_WARNING);
 
