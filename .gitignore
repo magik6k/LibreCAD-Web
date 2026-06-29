@@ -5,6 +5,7 @@
 /\.*
 !/CMakeLists.txt
 !/.github
+!/.wasm
 !/librecad/src/lib/debug/
 
 # cmake files
