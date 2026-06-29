@@ -23,6 +23,9 @@
 #include "lc_documentsstorage.h"
 
 #include <QApplication>
+#include <QFileDialog>
+#include <QFile>
+#include <QFileInfo>
 
 #include "lc_filedialogservice.h"
 #include "qg_filedialog.h"
@@ -61,6 +64,30 @@ bool LC_DocumentsStorage::saveDocument(RS_Document* document, RS_GraphicView * g
 }
 
 bool LC_DocumentsStorage::doSaveGraphicAs(RS_Graphic* graphic, RS_GraphicView *graphicView, bool &cancelled, const QString& currentFileName){
+#ifdef Q_OS_WASM
+    // No native file picker on wasm: serialize to a MEMFS temp file and trigger
+    // a browser download via QFileDialog::saveFileContent.
+    cancelled = false;
+    QString baseName = QFileInfo(currentFileName).completeBaseName();
+    if (baseName.isEmpty()) baseName = "untitled";
+    const QString downloadName = baseName + ".dxf";
+    const QString tempPath = "/tmp/" + downloadName;
+
+    QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
+    graphic->setGraphicView(graphicView);
+    bool result = saveGraphicAs(graphic, tempPath, RS2::FormatDXFRW, true);
+    QApplication::restoreOverrideCursor();
+
+    if (result) {
+        QFile f(tempPath);
+        if (f.open(QIODevice::ReadOnly)) {
+            QByteArray data = f.readAll();
+            f.close();
+            QFileDialog::saveFileContent(data, downloadName);
+        }
+    }
+    return result;
+#else
     auto dialogResult = LC_FileDialogService::getFileDetails(
         LC_FileDialogService::SaveDrawing, currentFileName);
 
@@ -79,6 +106,7 @@ bool LC_DocumentsStorage::doSaveGraphicAs(RS_Graphic* graphic, RS_GraphicView *g
         QApplication::restoreOverrideCursor();
     }
     return result;
+#endif
 }
 
 bool LC_DocumentsStorage::autoSaveDocument(RS_Document* document, RS_GraphicView * graphicView, QString& autosaveFileName){

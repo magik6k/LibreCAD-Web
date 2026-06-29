@@ -27,6 +27,8 @@
 #include "rs_actiondrawimage.h"
 
 #include <QImage>
+#include <QFile>
+#include <QFileInfo>
 
 #include "lc_graphicviewport.h"
 #include "qg_imageoptions.h"
@@ -59,6 +61,34 @@ void RS_ActionDrawImage::init(int status){
 
     reset();
 
+#ifdef Q_OS_WASM
+    // On wasm the browser picker delivers file contents asynchronously.
+    RS_DIALOGFACTORY->requestImageOpenContent(
+        [this](const QString &fileName, const QByteArray &content) {
+            if (content.isEmpty()) {
+                setFinished();
+                return;
+            }
+            const QString baseName = QFileInfo(fileName).fileName();
+            const QString tempPath = "/tmp/" + baseName;
+            {
+                QFile f(tempPath);
+                if (!f.open(QIODevice::WriteOnly)) {
+                    setFinished();
+                    return;
+                }
+                f.write(content);
+                f.close();
+            }
+            m_imageData->data.file = tempPath;
+            m_imageData->img = QImage(m_imageData->data.file);
+            if (m_imageData->img.isNull()) {
+                setFinished();
+                return;
+            }
+            setStatus(SetTargetPoint);
+        });
+#else
     m_imageData->data.file = RS_DIALOGFACTORY->requestImageOpenDialog();
     // RVT_PORT should we really redarw here?? graphicView->redraw();
 
@@ -73,6 +103,7 @@ void RS_ActionDrawImage::init(int status){
         setFinished();
         //RS_DIALOGFACTORY->requestToolBar(RS2::ToolBarMain);
     }
+#endif
 }
 
 void RS_ActionDrawImage::reset() {

@@ -589,6 +589,13 @@ QStringList RS_System::getDirectoryList(const QString& _subDirectory) const
 
     QString subDirectory = QDir::fromNativeSeparators( _subDirectory);
 
+#ifdef Q_OS_WASM
+    // On wasm there is no host filesystem; fonts and patterns are bundled into
+    // MEMFS at build time via Emscripten's --preload-file (see CMakeLists.txt).
+    // Expose them at the same path the bundle is mounted under.
+    dirList.append("/librecad/support/" + subDirectory);
+#endif
+
 #ifdef Q_OS_MAC
     dirList.append(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/" + appDirName + "/" + subDirectory);
 #endif // Q_OS_MAC

@@ -154,6 +154,12 @@ LC_FileDialogService::FileDialogResult LC_FileDialogService::getFileDetails (Fil
                                                                              const QString &currentFileName){
     RS_DEBUG->print("LC_FileDialogService::getFileName");
 
+#ifdef Q_OS_WASM
+    // Modal exec()-based save dialogs are not available on wasm; the wasm save
+    // path serializes to MEMFS and triggers a browser download instead, so this
+    // helper is never reached on wasm. Return an empty result for safety.
+    return FileDialogResult{};
+#else
     std::pair<QString, QString> defaultDirFilter = readDefaultDirFilter();
 
     // If the caller passes the current file path, use its directory as the
@@ -267,4 +273,5 @@ LC_FileDialogService::FileDialogResult LC_FileDialogService::getFileDetails (Fil
 
     RS_DEBUG->print("LC_FileDialogService::getFileName: OK");
     return result;
+#endif
 }

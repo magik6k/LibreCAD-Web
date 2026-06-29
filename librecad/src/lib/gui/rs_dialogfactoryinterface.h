@@ -29,6 +29,7 @@
 #define RS_DIALOGFACTORYINTERFACE_H
 #include "rs_block.h"
 
+#include <QByteArray>
 #include <functional>
 
 class QWidget;
@@ -224,6 +225,15 @@ public:
      *         the user cancels the dialog.
      */
     virtual QString requestImageOpenDialog() { return "";};
+
+    /**
+     * Async variant for platforms (e.g. wasm) where the file picker delivers
+     * the selected file's contents asynchronously instead of a path. The
+     * implementation invokes @p ready with the file name and content bytes,
+     * or with an empty byte array if the user cancels. The default is a no-op
+     * so non-wasm callers continue to use requestImageOpenDialog().
+     */
+    virtual void requestImageOpenContent([[maybe_unused]] const std::function<void(const QString &, const QByteArray &)> &ready) {};
 
     
     /**

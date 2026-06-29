@@ -1696,6 +1696,15 @@ if(EMSCRIPTEN)
        librecad_lib
        Qt6::Core Qt6::Widgets Qt6::Gui Qt6::Svg
     )
+    # Bundle CAD fonts (.lff) and hatch patterns into the MEMFS virtual
+    # filesystem at build time so they are available without a real host
+    # filesystem. The remote path is matched by RS_System::getDirectoryList()
+    # on wasm (see rs_system.cpp).
+    target_link_options(librecad PRIVATE
+        "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/fonts@/librecad/support/fonts"
+        "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/patterns@/librecad/support/patterns"
+        "SHELL:--pre-js ${CMAKE_SOURCE_DIR}/.wasm/prejs.js"
+    )
 else()
     target_link_libraries(librecad PRIVATE
        librecad_lib

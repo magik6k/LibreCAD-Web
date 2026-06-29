@@ -31,6 +31,10 @@
 
 
 #include <QCloseEvent>
+#include <QFileDialog>
+#include <QFile>
+#include <QFileInfo>
+#include <QDir>
 #include <QGuiApplication>
 #include <QMdiArea>
 #include <QMessageBox>
@@ -873,6 +877,25 @@ void QC_ApplicationWindow::slotFileNewFromDefaultTemplate() {
 }
 
 void QC_ApplicationWindow::slotFileNewFromTemplate() {
+#ifdef Q_OS_WASM
+    // On wasm the browser file picker delivers file contents asynchronously;
+    // the post-loading geometry restore below depends on locals that would
+    // dangle across the callback. Defer the full async conversion to Phase 6.
+    QFileDialog::getOpenFileContent("DXF Files (*.dxf *.DXF)",
+        [this](const QString &fileName, const QByteArray &content) {
+            if (content.isEmpty()) return;
+            const QString baseName = QFileInfo(fileName).fileName();
+            const QString tempPath = "/tmp/" + baseName;
+            {
+                QFile f(tempPath);
+                if (!f.open(QIODevice::WriteOnly)) return;
+                f.write(content);
+                f.close();
+            }
+            QC_MDIWindow *w = nullptr;
+            newDrawingFromTemplate(tempPath, w);
+        });
+#else
     QString fileName = m_dlgHelpr->requestDrawingFileName().first;
     if (fileName.isEmpty()) {
         showStatusMessage(tr("Select Template aborted"), 2000);
@@ -916,17 +939,37 @@ void QC_ApplicationWindow::slotFileNewFromTemplate() {
         RS_DEBUG->print("QC_ApplicationWindow::slotFileNewTemplate: load Template failed");
     } else
         RS_DEBUG->print("QC_ApplicationWindow::slotFileNewTemplate() OK");
+#endif
 }
 
 /**
  * Menu file -> open.
  */
 void QC_ApplicationWindow::slotFileOpen() {
+#ifdef Q_OS_WASM
+    // On wasm the browser file picker delivers file contents asynchronously.
+    // Write the picked bytes into a MEMFS temp file and feed its path into the
+    // existing document loader.
+    QFileDialog::getOpenFileContent("DXF Files (*.dxf *.DXF)",
+        [this](const QString &fileName, const QByteArray &content) {
+            if (content.isEmpty()) return;
+            const QString baseName = QFileInfo(fileName).fileName();
+            const QString tempPath = "/tmp/" + baseName;
+            {
+                QFile f(tempPath);
+                if (!f.open(QIODevice::WriteOnly)) return;
+                f.write(content);
+                f.close();
+            }
+            openFile(tempPath, RS2::FormatUnknown);
+        });
+#else
     QPair<QString, RS2::FormatType> info = m_dlgHelpr->requestDrawingFileName(RS2::FormatUnknown);
     QString fileName = info.first;
     if (!fileName.isEmpty()) {
         openFile(fileName, info.second);
     }
+#endif
 }
 
 void QC_ApplicationWindow::slotEditActiveBlock(){
@@ -1619,6 +1662,32 @@ void QC_ApplicationWindow::slotImportBlock() {
         return;
     }
 
+#ifdef Q_OS_WASM
+    // On wasm the browser picker delivers content asynchronously; write it to
+    // a MEMFS temp file and feed the path into the library-insert action.
+    QFileDialog::getOpenFileContent("DXF Files (*.dxf *.DXF)",
+        [this](const QString &fileName, const QByteArray &content) {
+            if (content.isEmpty()) return;
+            if (m_actionHandler == nullptr) return;
+            const QString baseName = QFileInfo(fileName).fileName();
+            const QString tempPath = "/tmp/" + baseName;
+            {
+                QFile f(tempPath);
+                if (!f.open(QIODevice::WriteOnly)) return;
+                f.write(content);
+                f.close();
+            }
+            std::shared_ptr<RS_ActionInterface> a =
+                m_actionHandler->setCurrentAction(RS2::ActionLibraryInsert);
+            if (a) {
+                auto action = static_cast<RS_ActionLibraryInsert*>(a.get());
+                action->setFile(tempPath);
+            } else {
+                RS_DEBUG->print(RS_Debug::D_ERROR,"QC_ApplicationWindow::slotImportBlock:"
+                                "Cannot create action RS_ActionLibraryInsert");
+            }
+        });
+#else
     QString dxfPath  = m_dlgHelpr->requestDrawingFileName().first;
     if (dxfPath.isEmpty()) {
         return;
@@ -1641,6 +1710,7 @@ void QC_ApplicationWindow::slotImportBlock() {
         RS_DEBUG->print(RS_Debug::D_ERROR,
                         "QC_ApplicationWindow::slotImportBlock: Can't read file: '%s'", dxfPath.toLatin1().data());
     }
+#endif
 }
 
 void QC_ApplicationWindow::showAboutWindow() {

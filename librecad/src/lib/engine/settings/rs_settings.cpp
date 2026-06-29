@@ -26,6 +26,7 @@
 
 // RVT_PORT changed QSettings s(QSettings::Ini) to QSettings s("./qcad.ini", QSettings::IniFormat);
 #include <QFileInfo>
+#include <QDir>
 #include <QRegularExpression>
 #include <QSettings>
 
@@ -103,7 +104,18 @@ RS_Settings *RS_Settings::instance() {
  *        with a "/". E.g. "/LibreCAD"
  */
 void RS_Settings::init(const QString &companyKey,const QString &appKey) {
+#ifdef Q_OS_WASM
+    // On wasm there is no persistent host filesystem. RS_Settings writes to an
+    // explicit INI file under a directory that is mounted as IDBFS by the
+    // Emscripten --pre-js (see .wasm/prejs.js), so settings survive page
+    // reloads. If the IDBFS mount failed, this still works against ephemeral
+    // MEMFS (no persistence, but no crash either).
+    const QString settingsDir = "/home/web_user/.local/share/LibreCAD";
+    QDir().mkpath(settingsDir);
+    auto* settings = new QSettings(settingsDir + "/settings.ini", QSettings::IniFormat);
+#else
     auto* settings = new QSettings(companyKey, appKey);
+#endif
 
     // First-run migration: if this is a versioned production store and
     // it's empty, look for a prior-major sibling and copy its contents.

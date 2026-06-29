@@ -144,6 +144,13 @@ QG_FileDialog::QG_FileDialog(QWidget* parent, Qt::WindowFlags f, FileType type)
 }
 
 QString QG_FileDialog::getOpenFile(RS2::FormatType* type){
+#ifdef Q_OS_WASM
+    // Modal exec()-based file dialogs are not available on wasm; file content is
+    // delivered asynchronously via QFileDialog::getOpenFileContent instead.
+    // Callers that still route through this method are no-ops on wasm (handled
+    // at their own entry points); return "" to indicate cancellation.
+    return QString();
+#else
 //    bool fileAccepted = false;
     setAcceptMode ( QFileDialog::AcceptOpen );
     // read default settings:
@@ -202,9 +209,15 @@ QString QG_FileDialog::getOpenFile(RS2::FormatType* type){
     // RVT PORT delete prev;
     // RVT PORT delete gr;
     return fn;
+#endif
 }
 
 QString QG_FileDialog::getSaveFile(RS2::FormatType* type, const QString& currentName){
+#ifdef Q_OS_WASM
+    // Modal exec()-based file dialogs are not available on wasm; saving on wasm
+    // serializes to a MEMFS temp file and triggers a browser download instead.
+    return QString();
+#else
     setAcceptMode ( QFileDialog::AcceptSave );
     // read default settings:
 
@@ -292,6 +305,7 @@ QString QG_FileDialog::getSaveFile(RS2::FormatType* type, const QString& current
     LC_SET_ONE("Paths", "Save", firstSelectedFile.absolutePath());
 
     return defaultFileName;
+#endif
 }
 
 

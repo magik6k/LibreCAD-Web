@@ -94,6 +94,7 @@ public:
 //QString requestFileOpenDialog() override;
 
     QString requestImageOpenDialog() override;
+    void requestImageOpenContent(const std::function<void(const QString &, const QByteArray &)> &ready) override;
 
 protected:
 
