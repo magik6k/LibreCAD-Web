@@ -1712,14 +1712,26 @@ if(EMSCRIPTEN)
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/fonts@/librecad/support/fonts"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/patterns@/librecad/support/patterns"
         "SHELL:--pre-js ${CMAKE_SOURCE_DIR}/.wasm/prejs.js"
+        # Wasm has a much smaller default stack than native (often 64KB-512KB
+        # vs 8MB on desktop). Qt's event dispatch + widget hierarchy can
+        # produce deep-but-finite call chains that overflow the default.
+        # 8MB matches a typical desktop default and is the commonly-used
+        # value for complex Qt wasm apps.
+        "-sSTACK_SIZE=8388608"
     )
     # Debug/profiling build: preserve function names in wasm for readable
     # stack traces in browser DevTools. Enable with -DLC_WASM_DEBUG=ON.
+    # --profiling-funcs preserves C++ function names in the wasm binary so
+    # that DevTools stack traces are readable. The QT_WASM_EXTRA_EXPORTED_METHODS
+    # target property is picked up by Qt's deferred wasm finalization and merged
+    # with Qt's own default exported methods, avoiding a duplicate
+    # -sEXPORTED_RUNTIME_METHODS on the link line (which would be ignored).
     if(LC_WASM_DEBUG)
         target_compile_options(librecad_lib PRIVATE -g2)
+        set_target_properties(librecad PROPERTIES
+            QT_WASM_EXTRA_EXPORTED_METHODS "stackTrace,ccall,cwrap")
         target_link_options(librecad PRIVATE
-            "-sPROFILING_FUNCS=1"
-            "-sEXPORTED_RUNTIME_METHODS=stackTrace,ccall,cwrap"
+            "--profiling-funcs"
         )
         message(STATUS "WASM debug build: function names preserved for stack traces")
     endif()
