@@ -203,6 +203,7 @@ private:
     void editAction(RS_Entity &entity);
     // for scroll bar adjustment
     std::mutex m_scrollbarMutex;
+    bool m_inAdjustOffsetControls {false}; // re-entrancy guard (mutex is no-op on single-threaded wasm)
 
 };
 

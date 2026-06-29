@@ -1137,8 +1137,18 @@ void QG_GraphicView::adjustOffsetControls(){
     if (!m_scrollbars)
         return;
 
+    // Re-entrancy guard: on single-threaded wasm, std::mutex is a no-op
+    // stub, so the try_lock() guard below never trips. Use a boolean flag
+    // to break the feedback loop:
+    //   adjustOffsetControls → slotHScrolled → setOffsetX →
+    //   fireViewportChanged → onViewportChanged → adjustOffsetControls
+    if (m_inAdjustOffsetControls)
+        return;
+    m_inAdjustOffsetControls = true;
+
     std::unique_lock<std::mutex> lock(m_scrollbarMutex, std::defer_lock);
     if (!lock.try_lock()) {
+        m_inAdjustOffsetControls = false;
         return;
     }
 
@@ -1195,6 +1205,7 @@ void QG_GraphicView::adjustOffsetControls(){
     //                        vScrollBar->pageStep(), oy);
     LC_LOG<<__func__<<"(): end";
 
+    m_inAdjustOffsetControls = false;
 }
 
 
