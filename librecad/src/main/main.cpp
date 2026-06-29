@@ -95,9 +95,12 @@ void showFirstLoadSetupDialog(bool first_load) {
             QG_DlgInitial di(nullptr);
             QPixmap pxm(":/images/intro_librecad.png");
             di.setPixmap(pxm);
+#ifndef Q_OS_WASM
+            // TODO Phase 4: convert to async open()+finished
             if (di.exec()) {
                 unit = LC_GET_STR("Unit", "None");
             }
+#endif
             RS_DEBUG->print("main: show initial config dialog: OK");
         }
     }

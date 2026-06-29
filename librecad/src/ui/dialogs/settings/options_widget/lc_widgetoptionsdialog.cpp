@@ -250,9 +250,12 @@ QString LC_WidgetOptionsDialog::selectFolder(QString title) {
     dlg.setFileMode(QFileDialog::Directory);
     dlg.setOption(QFileDialog::ShowDirsOnly);
 
+#ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (dlg.exec()) {
         folder = dlg.selectedFiles()[0];
     }
+#endif
     return folder;
 }
 
@@ -420,11 +423,14 @@ void LC_WidgetOptionsDialog::showAdvancedSetup(){
     LC_DlgIconsSetup dlg(this);
     LC_IconColorsOptions copy = LC_IconColorsOptions(m_iconColorsOptions);
     dlg.setIconsOptions(&copy);
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     if (dlg.exec() == QDialog::Accepted){
         m_iconColorsOptions.apply(copy);
         updateUIByOptions();
         applyIconColors();
     }
+#endif
 }
 
 /**

@@ -282,7 +282,12 @@ int LC_UCSListWidget::getSingleSelectedRow() const {
 void LC_UCSListWidget::invokeOptionsDialog() {
     int selectedRow = getSingleSelectedRow();
     LC_DlgUCSListOptions dlg = LC_DlgUCSListOptions(m_options, this);
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
+#else
+    int dialogResult = 0;
+#endif
     if (dialogResult == QDialog::Accepted){
         m_options->save();
         updateData(false);

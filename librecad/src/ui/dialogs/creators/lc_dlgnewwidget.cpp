@@ -52,11 +52,14 @@ LC_DlgNewWidget::LC_DlgNewWidget(QWidget *parent, bool forMenu, QStringList* exi
 QString LC_DlgNewWidget::askForNewWidgetName(QWidget* parent, bool forMenu, QStringList* existingWidgetsList, bool& clearActionsList) {
     auto dlg = new LC_DlgNewWidget(parent, forMenu, existingWidgetsList);
     QString result;
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     if (dlg->exec() == QDialog::Accepted) {
         clearActionsList = dlg->ui->cbClearActions->isChecked();
         result = dlg->ui->leWidgetName->text().trimmed();
         result = result.replace("/", "-");
     }
+#endif
     delete dlg;
     return result;
 }

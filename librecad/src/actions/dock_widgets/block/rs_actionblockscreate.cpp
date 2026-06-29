@@ -58,16 +58,21 @@ void RS_ActionBlocksCreate::doTrigger([[maybe_unused]]bool keepSelected) {
     if (m_graphic != nullptr) {
         RS_BlockList* blockList = m_graphic->getBlockList();
         if (blockList != nullptr) {
-            RS_BlockData d =
-                RS_DIALOGFACTORY->requestNewBlockDialog(blockList);
-
-            if (!d.name.isEmpty()) {
-                RS_Creation creation(m_container, getViewPort());
-                creation.createBlock(&d, *m_referencePoint, true);
-                RS_InsertData id(d.name, *m_referencePoint, RS_Vector(1.0, 1.0), 0.0,
-                                 1, 1, RS_Vector(0.0, 0.0));
-                creation.createInsert(&id);
-            }
+            RS_DIALOGFACTORY->requestNewBlockDialog(blockList, [this](const RS_BlockData& d){
+                if (!d.name.isEmpty()) {
+                    RS_BlockData dataCopy = d;
+                    RS_Creation creation(m_container, getViewPort());
+                    creation.createBlock(&dataCopy, *m_referencePoint, true);
+                    RS_InsertData id(dataCopy.name, *m_referencePoint, RS_Vector(1.0, 1.0), 0.0,
+                                     1, 1, RS_Vector(0.0, 0.0));
+                    creation.createInsert(&id);
+                }
+                redrawDrawing();
+                setStatus(getStatus()+1); // clear mouse button hints
+                updateMouseButtonHints();
+                finish(false);
+            });
+            return;
         }
     }
 

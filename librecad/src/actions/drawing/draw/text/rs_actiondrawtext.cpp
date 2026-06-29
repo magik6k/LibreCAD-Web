@@ -53,18 +53,21 @@ void RS_ActionDrawText::init(int status){
     switch (status) {
         case ShowDialog: {
             reset();
-            RS_Text tmp(nullptr, *m_textData);
-            
-            if (RS_DIALOGFACTORY->requestTextDialog(&tmp, m_viewport)){
-                const RS_TextData &editedData = tmp.getData();
-                m_textData.reset(new RS_TextData(editedData));
-                setStatus(SetPos);
-                updateOptions();
-            } else {
-                hideOptions();
-                setStatus(-1);
-                finish(false);
-            }
+            auto* tmp = new RS_Text(nullptr, *m_textData);
+
+            RS_DIALOGFACTORY->requestTextDialog(tmp, m_viewport, [this, tmp](bool accepted){
+                if (accepted){
+                    const RS_TextData &editedData = tmp->getData();
+                    m_textData.reset(new RS_TextData(editedData));
+                    setStatus(SetPos);
+                    updateOptions();
+                } else {
+                    hideOptions();
+                    setStatus(-1);
+                    finish(false);
+                }
+                delete tmp;
+            });
             break;
         }
         case SetPos:{

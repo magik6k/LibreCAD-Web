@@ -240,6 +240,8 @@ void LC_DlgWidgetCreator::onAssignMenu([[maybe_unused]]bool checked) {
         copyToEdit->setMenuName(menuName);
 
         auto* dlgMenuAssigner = new LC_DlgMenuAssigner(this, copyToEdit, &m_menuActivators);
+#ifndef Q_OS_WASM
+        // TODO Phase 4: convert to async open()+finished
         if (dlgMenuAssigner->exec() == QDialog::Accepted) {
             copyToEdit->update();
             QString shortcutView = copyToEdit->getShortcutView();
@@ -289,6 +291,9 @@ void LC_DlgWidgetCreator::onAssignMenu([[maybe_unused]]bool checked) {
         else {
             delete copyToEdit;
         };
+#else
+        delete copyToEdit;
+#endif
     }
 }
 

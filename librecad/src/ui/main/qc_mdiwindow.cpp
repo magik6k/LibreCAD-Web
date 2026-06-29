@@ -417,6 +417,8 @@ void QC_MDIWindow::slotFilePrint() {
 #ifndef LC_NO_PRINT
     QPrinter printer;
     QPrintDialog dialog(&printer, this);
+#ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (dialog.exec()) {
         QPainter painter;
         painter.begin(&printer);
@@ -426,6 +428,7 @@ void QC_MDIWindow::slotFilePrint() {
 
         painter.end();
     };
+#endif
 #endif
 
     //statusBar()->showMessage(tr("Ready."));

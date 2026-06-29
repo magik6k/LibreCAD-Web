@@ -164,6 +164,9 @@ bool LC_ExportLayersService::selectExportFile(LC_LayersExportOptions& options, L
         gridLayout->addWidget(exportOptionsWidget, 5, 0, 1, 3);
     }
 
+    #ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
+    // TODO Phase 4: restructure to recursive callback (loop-driven)
     while (true) {
         if (saveFileDialog.exec() == QDialog::Accepted) {
             fileInfo.filePath = QDir::toNativeSeparators(QFileInfo(saveFileDialog.selectedFiles().at(0)).absoluteFilePath());
@@ -207,6 +210,9 @@ bool LC_ExportLayersService::selectExportFile(LC_LayersExportOptions& options, L
             return false;
         }
     }
+#else
+    return false;
+#endif
 }
 
 std::pair<QString, QString> LC_ExportLayersService::readDefaultDirAndFilter() {

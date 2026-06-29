@@ -1573,7 +1573,10 @@ void QC_ApplicationWindow::updateGridViewActions(bool isometric, RS2::IsoGridVie
 
 void QC_ApplicationWindow::slotOptionsShortcuts() {
     LC_ActionsShortcutsDialog dlg(this, m_actionGroupManager.get());
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     dlg.exec();
+#endif
 }
 
 void QC_ApplicationWindow::rebuildMenuIfNecessary(){

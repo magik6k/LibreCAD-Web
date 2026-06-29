@@ -26,6 +26,8 @@
 #define QG_DIALOGFACTORY_H
 #include "rs_dialogfactoryinterface.h"
 
+#include <functional>
+
 class LC_RelZeroCoordinatesWidget;
 class QG_SnapToolBar;
 class LC_SnapOptionsWidgetsHolder;
@@ -67,22 +69,26 @@ public:
 
     void requestWarningDialog(const QString& warning) override;
 
-    RS_Layer* requestNewLayerDialog(
-        RS_LayerList* layerList = nullptr) override;
+    void requestNewLayerDialog(
+        RS_LayerList* layerList = nullptr,
+        std::function<void(RS_Layer*)> done = nullptr) override;
     RS_Layer* requestLayerRemovalDialog(
         RS_LayerList* layerList = nullptr) override;
     QStringList requestSelectedLayersRemovalDialog(
         RS_LayerList* layerList = nullptr) override;
-    RS_Layer* requestEditLayerDialog(
-        RS_LayerList* layerList = nullptr) override;
+    void requestEditLayerDialog(
+        RS_LayerList* layerList = nullptr,
+        std::function<void(RS_Layer*)> done = nullptr) override;
 
-    RS_BlockData requestNewBlockDialog(RS_BlockList* blockList) override;
+    void requestNewBlockDialog(RS_BlockList* blockList,
+                               std::function<void(const RS_BlockData&)> done = nullptr) override;
     RS_Block* requestBlockRemovalDialog(
         RS_BlockList* blockList) override;
     QList<RS_Block*> requestSelectedBlocksRemovalDialog(
         RS_BlockList* blockList = nullptr) override;
-    RS_BlockData requestBlockAttributesDialog(
-        RS_BlockList* blockList) override;
+    void requestBlockAttributesDialog(
+        RS_BlockList* blockList,
+        std::function<void(const RS_BlockData&)> done = nullptr) override;
    void closeEditBlockWindow(RS_Block* /*blockList*/) override{}
 //QString requestFileSaveAsDialog() override;
 //QString requestFileOpenDialog() override;
@@ -92,22 +98,34 @@ public:
 protected:
 
 public:
-    bool requestAttributesDialog(RS_AttributesData& data,
-                                 RS_LayerList& layerList) override;
-    bool requestMoveDialog(RS_MoveData& data) override;
-    bool requestRotateDialog(RS_RotateData& data) override;
-    bool requestScaleDialog(RS_ScaleData& data) override;
-    bool requestMirrorDialog(RS_MirrorData& data) override;
-    bool requestMoveRotateDialog(RS_MoveRotateData& data) override;
-    bool requestRotate2Dialog(RS_Rotate2Data& data) override;
+    void requestAttributesDialog(RS_AttributesData& data,
+                                 RS_LayerList& layerList,
+                                 std::function<void(bool)> done = nullptr) override;
+    void requestMoveDialog(RS_MoveData& data,
+                           std::function<void(bool)> done = nullptr) override;
+    void requestRotateDialog(RS_RotateData& data,
+                             std::function<void(bool)> done = nullptr) override;
+    void requestScaleDialog(RS_ScaleData& data,
+                            std::function<void(bool)> done = nullptr) override;
+    void requestMirrorDialog(RS_MirrorData& data,
+                              std::function<void(bool)> done = nullptr) override;
+    void requestMoveRotateDialog(RS_MoveRotateData& data,
+                                  std::function<void(bool)> done = nullptr) override;
+    void requestRotate2Dialog(RS_Rotate2Data& data,
+                               std::function<void(bool)> done = nullptr) override;
 
-    bool requestModifyEntityDialog(RS_Entity *entity, LC_GraphicViewport *viewport) override;
-    bool requestMTextDialog(RS_MText *text, LC_GraphicViewport *viewport) override;
-    bool requestTextDialog(RS_Text *text, LC_GraphicViewport *viewport) override;
-    bool requestHatchDialog(RS_Hatch *hatch, LC_GraphicViewport *viewport) override;
+    void requestModifyEntityDialog(RS_Entity *entity, LC_GraphicViewport *viewport,
+                                   std::function<void(bool)> done = nullptr) override;
+    void requestMTextDialog(RS_MText *text, LC_GraphicViewport *viewport,
+                            std::function<void(bool)> done = nullptr) override;
+    void requestTextDialog(RS_Text *text, LC_GraphicViewport *viewport,
+                           std::function<void(bool)> done = nullptr) override;
+    void requestHatchDialog(RS_Hatch *hatch, LC_GraphicViewport *viewport,
+                            std::function<void(bool)> done = nullptr) override;
 
-    int requestOptionsDrawingDialog(RS_Graphic& graphic, int tabIndex) override;
-    bool requestOptionsMakerCamDialog() override;
+    void requestOptionsDrawingDialog(RS_Graphic& graphic, int tabIndex,
+                                      std::function<void(int)> done = nullptr) override;
+    void requestOptionsMakerCamDialog(std::function<void(bool)> done = nullptr) override;
 
     QString requestFileSaveAsDialog(const QString& caption = QString(),
                                     const QString& dir = QString(),

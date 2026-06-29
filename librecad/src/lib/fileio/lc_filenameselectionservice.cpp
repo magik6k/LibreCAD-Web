@@ -63,6 +63,8 @@ bool LC_FileNameSelectionService::doObtainFileName(QWidget* parent, QString& fil
     fileDlg.selectFile(fileNameForSelection);
 
     bool proceed = false;
+#ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (fileDlg.exec() == QDialog::Accepted) {
         QStringList files = fileDlg.selectedFiles();
         if (!files.isEmpty()) {
@@ -74,5 +76,6 @@ bool LC_FileNameSelectionService::doObtainFileName(QWidget* parent, QString& fil
             proceed = true;
         }
     }
+#endif
     return proceed;
 }

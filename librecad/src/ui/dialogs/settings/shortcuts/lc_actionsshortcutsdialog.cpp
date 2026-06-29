@@ -292,8 +292,10 @@ void LC_ActionsShortcutsDialog::onRecordButtonToggled(bool on)
 void LC_ActionsShortcutsDialog::showIOInfoDialog(bool forImport,bool ok, const QString &message)
 {
   QString title = forImport ? tr("Import Shortcuts Mapping") : tr("Export Shortcuts Mapping");
-  QMessageBox msgBox(ok? QMessageBox::Information : QMessageBox::Warning, title, message, QMessageBox::Ok);
-  msgBox.exec();
+  if (ok)
+      lc::asyncInformation(nullptr, title, message, QMessageBox::Ok);
+  else
+      lc::asyncWarning(nullptr, title, message, QMessageBox::Ok);
 }
 
 void LC_ActionsShortcutsDialog::selectItem(LC_ShortcutTreeItem *item, int row, int parentRow)

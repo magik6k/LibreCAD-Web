@@ -107,14 +107,11 @@ void QG_DialogFactory::requestWarningDialog(const QString& warning) {
  * @return a pointer to the newly created layer that
  * should be added.
  */
-RS_Layer* QG_DialogFactory::requestNewLayerDialog(RS_LayerList* layerList)
+void QG_DialogFactory::requestNewLayerDialog(RS_LayerList* layerList, std::function<void(RS_Layer*)> done)
 {
-    RS_Layer* layer {nullptr};
-
-    QString layer_name;
     QString newLayerName;
     if (nullptr != layerList) {
-        layer_name = layerList->getActive()->getName();
+        QString layer_name = layerList->getActive()->getName();
         if (layer_name.isEmpty() || !layer_name.compare("0") ) {
             layer_name = QObject::tr( "noname", "default layer name");
         }
@@ -140,21 +137,23 @@ RS_Layer* QG_DialogFactory::requestNewLayerDialog(RS_LayerList* layerList)
         }
     }
 
-    // Layer for parameter livery
-    layer = new RS_Layer(newLayerName);
+    RS_Layer* layer = new RS_Layer(newLayerName);
 
-    QG_LayerDialog dlg(parent, "Layer Dialog");
-    dlg.setLayer(layer);
-    dlg.setLayerList(layerList);
-    dlg.getQLineEdit()->selectAll();
-    if (dlg.exec()) {
-        dlg.updateLayer();
-    } else {
-        delete layer;
-        layer = nullptr;
-    }
-
-    return layer;
+    auto* dlg = new QG_LayerDialog(parent, "Layer Dialog");
+    dlg->setLayer(layer);
+    dlg->setLayerList(layerList);
+    dlg->getQLineEdit()->selectAll();
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, layer, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateLayer();
+            if (done) done(layer);
+        } else {
+            delete layer;
+            if (done) done(nullptr);
+        }
+    });
+    dlg->open();
 }
 
 /**
@@ -329,45 +328,40 @@ QStringList QG_DialogFactory::requestSelectedLayersRemovalDialog(
  * @return A pointer to a new layer with the changed attributes
  *         or nullptr if the dialog was cancelled.
  */
-RS_Layer* QG_DialogFactory::requestEditLayerDialog(RS_LayerList* layerList) {
+void QG_DialogFactory::requestEditLayerDialog(RS_LayerList* layerList, std::function<void(RS_Layer*)> done) {
 
     RS_DEBUG->print("QG_DialogFactory::requestEditLayerDialog");
-
-    RS_Layer* layer = nullptr;
-    /*
-       if (!layerList) {
-           if (container && container->rtti()==RS2::EntityGraphic) {
-               layerList = (RS_LayerList*)container;
-           } else {
-               return nullptr;
-           }
-       }
-    */
 
     if (!layerList) {
         RS_DEBUG->print(RS_Debug::D_WARNING,
                         "QG_DialogFactory::requestEditLayerDialog(): "
                         "layerList is nullptr");
-        return nullptr;
+        if (done) done(nullptr);
+        return;
     }
 
     // Layer for parameter livery
     if (layerList->getActive()) {
-        layer = new RS_Layer(*layerList->getActive());
+        RS_Layer* layer = new RS_Layer(*layerList->getActive());
 
-        QG_LayerDialog dlg(parent, QMessageBox::tr("Layer Dialog"));
-        dlg.setLayer(layer);
-        dlg.setLayerList(layerList);
-        dlg.setEditLayer(true);
-        if (dlg.exec()) {
-            dlg.updateLayer();
-        } else {
-            delete layer;
-            layer = nullptr;
-        }
+        auto* dlg = new QG_LayerDialog(parent, QMessageBox::tr("Layer Dialog"));
+        dlg->setLayer(layer);
+        dlg->setLayerList(layerList);
+        dlg->setEditLayer(true);
+        dlg->setAttribute(Qt::WA_DeleteOnClose);
+        QObject::connect(dlg, &QDialog::finished, [dlg, layer, done](int result) {
+            if (result == QDialog::Accepted) {
+                dlg->updateLayer();
+                if (done) done(layer);
+            } else {
+                delete layer;
+                if (done) done(nullptr);
+            }
+        });
+        dlg->open();
+    } else {
+        if (done) done(nullptr);
     }
-
-    return layer;
 }
 
 /**
@@ -377,28 +371,28 @@ RS_Layer* QG_DialogFactory::requestEditLayerDialog(RS_LayerList* layerList) {
  * @return a pointer to the newly created block that
  * should be added.
  */
-RS_BlockData QG_DialogFactory::requestNewBlockDialog(RS_BlockList* blockList) {
-    //RS_Block* block = nullptr;
-    RS_BlockData ret;
-    ret = RS_BlockData("", RS_Vector(false), false);
+void QG_DialogFactory::requestNewBlockDialog(RS_BlockList* blockList, std::function<void(const RS_BlockData&)> done) {
+    RS_BlockData ret = RS_BlockData("", RS_Vector(false), false);
 
     if (!blockList) {
         RS_DEBUG->print(RS_Debug::D_WARNING,
                         "QG_DialogFactory::requestNewBlockDialog(): "
                         "blockList is nullptr");
-        return ret;
+        if (done) done(ret);
+        return;
     }
 
-    // Block for parameter livery
-    //block = new RS_Block(container, "noname", RS_Vector(0.0,0.0));
-
-    QG_BlockDialog dlg(parent);
-    dlg.setBlockList(blockList);
-    if (dlg.exec()) {
-        ret = dlg.getBlockData();
-    }
-
-    return ret;
+    auto* dlg = new QG_BlockDialog(parent);
+    dlg->setBlockList(blockList);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            if (done) done(dlg->getBlockData());
+        } else {
+            if (done) done(RS_BlockData("", RS_Vector(false), false));
+        }
+    });
+    dlg->open();
 }
 
 /**
@@ -406,42 +400,28 @@ RS_BlockData QG_DialogFactory::requestNewBlockDialog(RS_BlockList* blockList) {
  *
  * @return a pointer to the modified block or nullptr on cancellation.
  */
-RS_BlockData QG_DialogFactory::requestBlockAttributesDialog(RS_BlockList* blockList) {
-    //RS_Block* block = nullptr;
-    RS_BlockData ret;
-    ret = RS_BlockData("", RS_Vector(false), false);
+void QG_DialogFactory::requestBlockAttributesDialog(RS_BlockList* blockList, std::function<void(const RS_BlockData&)> done) {
+    RS_BlockData ret = RS_BlockData("", RS_Vector(false), false);
 
     if (!blockList) {
         RS_DEBUG->print(RS_Debug::D_WARNING,
                         "QG_DialogFactory::requestBlockAttributesDialog(): "
                         "blockList is nullptr");
-        return ret;
+        if (done) done(ret);
+        return;
     }
-    /*
-       if (!blockList) {
-           if (container && container->rtti()==RS2::EntityGraphic) {
-               blockList = (RS_BlockList*)container;
-           } else {
-               return nullptr;
-           }
-       }*/
 
-    // Block for parameter livery
-    //block = blockList->getActive();
-
-//    QG_BlockDialog dlg(parent, "Rename Block");
-    QG_BlockDialog dlg(parent);
-    dlg.setBlockList(blockList);
-    if (dlg.exec()) {
-        //dlg.updateBlock();
-        //block->setData();
-        ret = dlg.getBlockData();
-    }
-    //else {
-    //	ret = RS_BlockData("", RS_Vector(false));
-    //}
-
-    return ret;
+    auto* dlg = new QG_BlockDialog(parent);
+    dlg->setBlockList(blockList);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            if (done) done(dlg->getBlockData());
+        } else {
+            if (done) done(RS_BlockData("", RS_Vector(false), false));
+        }
+    });
+    dlg->open();
 }
 
 
@@ -614,6 +594,8 @@ QString QG_DialogFactory::requestImageOpenDialog(){
         defFilter = strAllImageFiles;
     fileDlg.selectNameFilter(defFilter);
 
+#ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (QDialog::Accepted == fileDlg.exec()) {
         QStringList strSelectedFiles = fileDlg.selectedFiles();
         if (!strSelectedFiles.isEmpty())
@@ -626,100 +608,137 @@ QString QG_DialogFactory::requestImageOpenDialog(){
             LC_SET("ImageFilter", fileDlg.selectedNameFilter());
         }
     }
+#endif
     return strFileName;
 }
 
 /**
  * Shows attributes options dialog presenting the given data.
  */
-bool QG_DialogFactory::requestAttributesDialog(RS_AttributesData& data,
-                                               RS_LayerList& layerList) {
+void QG_DialogFactory::requestAttributesDialog(RS_AttributesData& data,
+                                                RS_LayerList& layerList,
+                                                std::function<void(bool)> done) {
 
-    QG_DlgAttributes dlg(parent);
-    dlg.setData(&data, layerList);
-    if (dlg.exec()) {
-        dlg.updateData();
-        return true;
-    }
-    return false;
+    auto* dlg = new QG_DlgAttributes(parent);
+    dlg->setData(&data, layerList);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateData();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 /**
  * Shows move options dialog presenting the given data.
  */
-bool QG_DialogFactory::requestMoveDialog(RS_MoveData& data) {
-    QG_DlgMove dlg(parent);
-    dlg.setData(&data);
-    if (dlg.exec()) {
-        dlg.updateData();
-        return true;
-    }
-    return false;
+void QG_DialogFactory::requestMoveDialog(RS_MoveData& data, std::function<void(bool)> done) {
+    auto* dlg = new QG_DlgMove(parent);
+    dlg->setData(&data);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateData();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 /**
  * Shows rotate options dialog presenting the given data.
  */
-bool QG_DialogFactory::requestRotateDialog(RS_RotateData& data) {
-    QG_DlgRotate dlg(parent);
-    dlg.setData(&data);
-    if (dlg.exec()) {
-        dlg.updateData();
-        return true;
-    }
-    return false;
+void QG_DialogFactory::requestRotateDialog(RS_RotateData& data, std::function<void(bool)> done) {
+    auto* dlg = new QG_DlgRotate(parent);
+    dlg->setData(&data);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateData();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 /**
  * Shows scale options dialog presenting the given data.
  */
-bool QG_DialogFactory::requestScaleDialog(RS_ScaleData& data) {
-    QG_DlgScale dlg(parent);
-    dlg.setData(&data);
-    if (dlg.exec()) {
-        dlg.updateData();
-        return true;
-    }
-    return false;
+void QG_DialogFactory::requestScaleDialog(RS_ScaleData& data, std::function<void(bool)> done) {
+    auto* dlg = new QG_DlgScale(parent);
+    dlg->setData(&data);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateData();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 /**
  * Shows mirror options dialog presenting the given data.
  */
-bool QG_DialogFactory::requestMirrorDialog(RS_MirrorData& data) {
-    QG_DlgMirror dlg(parent);
-    dlg.setData(&data);
-    if (dlg.exec()) {
-        dlg.updateData();
-        return true;
-    }
-    return false;
+void QG_DialogFactory::requestMirrorDialog(RS_MirrorData& data, std::function<void(bool)> done) {
+    auto* dlg = new QG_DlgMirror(parent);
+    dlg->setData(&data);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateData();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 /**
  * Shows move/rotate options dialog presenting the given data.
  */
-bool QG_DialogFactory::requestMoveRotateDialog(RS_MoveRotateData& data) {
-    QG_DlgMoveRotate dlg(parent);
-    dlg.setData(&data);
-    if (dlg.exec()) {
-        dlg.updateData();
-        return true;
-    }
-    return false;
+void QG_DialogFactory::requestMoveRotateDialog(RS_MoveRotateData& data, std::function<void(bool)> done) {
+    auto* dlg = new QG_DlgMoveRotate(parent);
+    dlg->setData(&data);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateData();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 /**
  * Shows rotate around two centers options dialog presenting the given data.
  */
-bool QG_DialogFactory::requestRotate2Dialog(RS_Rotate2Data& data) {
-    QG_DlgRotate2 dlg(parent);
-    dlg.setData(&data);
-    if (dlg.exec()) {
-        dlg.updateData();
-        return true;
-    }
-    return false;
+void QG_DialogFactory::requestRotate2Dialog(RS_Rotate2Data& data, std::function<void(bool)> done) {
+    auto* dlg = new QG_DlgRotate2(parent);
+    dlg->setData(&data);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateData();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 /**
@@ -727,15 +746,9 @@ bool QG_DialogFactory::requestRotate2Dialog(RS_Rotate2Data& data) {
  */
 
 // fixme - sand - files - remove from there, move to action or so (introduces additional dependencies)
-bool QG_DialogFactory::requestModifyEntityDialog(RS_Entity *entity, [[maybe_unused]]LC_GraphicViewport *viewport) {
-    if (!entity) return false;
+void QG_DialogFactory::requestModifyEntityDialog(RS_Entity *entity, [[maybe_unused]]LC_GraphicViewport *viewport, std::function<void(bool)> done) {
+    if (!entity) { if (done) done(false); return; }
 
-    bool ret = false;
-
-    // fixme Sand - RESTORE!!!! Rework via EntityPropertiesEditor or, even better, via switchToAction!!!
-    // LC_DlgEntityProperties* dlg = new LC_DlgEntityProperties(parent, viewport, entity);
-    // ret = dlg->exec() == QDialog::Accepted;
-    // delete dlg;
     LC_EntityPropertiesDlg* editDialog;
     bool hasDialog = true;
 
@@ -812,86 +825,115 @@ bool QG_DialogFactory::requestModifyEntityDialog(RS_Entity *entity, [[maybe_unus
     }
 
     if (hasDialog){
-        if (editDialog->exec()) {
-            editDialog->updateEntity();
-            ret = true;
-        }
-        delete editDialog;
+        editDialog->setAttribute(Qt::WA_DeleteOnClose);
+        QObject::connect(editDialog, &QDialog::finished, [editDialog, done](int result) {
+            if (result == QDialog::Accepted) {
+                editDialog->updateEntity();
+                if (done) done(true);
+            } else {
+                if (done) done(false);
+            }
+        });
+        editDialog->open();
+    } else {
+        if (done) done(false);
     }
-
-    return ret;
 }
 
 /**
  * Shows a dialog to edit the attributes of the given multi-line text entity.
  */
-bool QG_DialogFactory::requestMTextDialog(RS_MText *text, LC_GraphicViewport *viewport) {
-    if (!text) return false;
+void QG_DialogFactory::requestMTextDialog(RS_MText *text, LC_GraphicViewport *viewport, std::function<void(bool)> done) {
+    if (!text) { if (done) done(false); return; }
 
-    QG_DlgMText dlg(parent, viewport, text, true);
-    if (dlg.exec()) {
-        dlg.updateEntity();
-        return true;
-    }
-
-    return false;
+    auto* dlg = new QG_DlgMText(parent, viewport, text, true);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateEntity();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 /**
  * Shows a dialog to edit the attributes of the given text entity.
  */
-bool QG_DialogFactory::requestTextDialog(RS_Text *text, LC_GraphicViewport *viewport) {
-    if (!text) return false;
+void QG_DialogFactory::requestTextDialog(RS_Text *text, LC_GraphicViewport *viewport, std::function<void(bool)> done) {
+    if (!text) { if (done) done(false); return; }
 
-    QG_DlgText dlg(parent, viewport, text, true);
-    if (dlg.exec()) {
-        dlg.updateEntity();
-        return true;
-    }
-
-    return false;
+    auto* dlg = new QG_DlgText(parent, viewport, text, true);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateEntity();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 /**
  * Shows a dialog to edit pattern / hatch attributes of the given entity.
  */
-bool QG_DialogFactory::requestHatchDialog(RS_Hatch *hatch, LC_GraphicViewport *viewport) {
-    if (!hatch) return false;
+void QG_DialogFactory::requestHatchDialog(RS_Hatch *hatch, LC_GraphicViewport *viewport, std::function<void(bool)> done) {
+    if (!hatch) { if (done) done(false); return; }
 
     RS_PATTERNLIST->init();
 
-    QG_DlgHatch dlg(parent, viewport, hatch, true);
-    if (dlg.exec()) {
-        dlg.updateEntity();
-        dlg.saveSettings();
-        return true;
-    }
-    return false;
+    auto* dlg = new QG_DlgHatch(parent, viewport, hatch, true);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [dlg, done](int result) {
+        if (result == QDialog::Accepted) {
+            dlg->updateEntity();
+            dlg->saveSettings();
+            if (done) done(true);
+        } else {
+            if (done) done(false);
+        }
+    });
+    dlg->open();
 }
 
 
 /**
  * Shows dialog for drawing options.
  */
-int QG_DialogFactory::requestOptionsDrawingDialog(RS_Graphic& graphic, int tabIndex) {
-    QG_DlgOptionsDrawing dlg(parent);
-    dlg.setGraphic(&graphic);
-    dlg.showInitialTab(tabIndex);
-    int result = dlg.exec();
-    return result;
+void QG_DialogFactory::requestOptionsDrawingDialog(RS_Graphic& graphic, int tabIndex, std::function<void(int)> done) {
+    auto* dlg = new QG_DlgOptionsDrawing(parent);
+    dlg->setGraphic(&graphic);
+    dlg->showInitialTab(tabIndex);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [done](int result) {
+        if (done) done(result);
+    });
+    dlg->open();
 }
 
-bool QG_DialogFactory::requestOptionsMakerCamDialog() {
-    QG_DlgOptionsMakerCam dlg(parent);
-    return (dlg.exec() == QDialog::Accepted);
+void QG_DialogFactory::requestOptionsMakerCamDialog(std::function<void(bool)> done) {
+    auto* dlg = new QG_DlgOptionsMakerCam(parent);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dlg, &QDialog::finished, [done](int result) {
+        if (done) done(result == QDialog::Accepted);
+    });
+    dlg->open();
 }
 
 QString QG_DialogFactory::requestFileSaveAsDialog(const QString& caption /* = QString() */,
                                                   const QString& dir /* = QString() */,
                                                   const QString& filter /* = QString() */,
                                                   QString* selectedFilter /* = 0 */) {
-
+#ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     return QFileDialog::getSaveFileName(parent, caption, dir, filter, selectedFilter);
+#else
+    return "";
+#endif
 }
 
 void QG_DialogFactory::displayBlockName(const QString& blockName, const bool& display){

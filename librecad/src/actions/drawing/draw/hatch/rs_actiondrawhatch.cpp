@@ -80,11 +80,12 @@ void RS_ActionDrawHatch::doTrigger([[maybe_unused]]bool keepSelected) {
 
     RS_DEBUG->print("RS_ActionDrawHatch::trigger()");
 
-    RS_Hatch tmp(m_container, *m_hatchData);
-    setPenAndLayerToActive(&tmp);
+    auto* tmp = new RS_Hatch(m_container, *m_hatchData);
+    setPenAndLayerToActive(tmp);
 
-    if (RS_DIALOGFACTORY->requestHatchDialog(&tmp, m_viewport)) {
-        *m_hatchData = tmp.getData();
+    RS_DIALOGFACTORY->requestHatchDialog(tmp, m_viewport, [this, tmp](bool accepted){
+        if (accepted) {
+        *m_hatchData = tmp->getData();
 
         // fixme - sand - optimize that mess with cycles!!!
         // deselect unhatchable entities:
@@ -184,8 +185,10 @@ void RS_ActionDrawHatch::doTrigger([[maybe_unused]]bool keepSelected) {
             hatch.reset();
             commandMessage(tr("Invalid hatch area. Please check that the entities chosen form one or more closed contours."));
         }
-    }
-    finish(false);
+        }
+        delete tmp;
+        finish(false);
+    });
 }
 
 

@@ -98,7 +98,10 @@ void LC_CreatorInvoker::invokeToolbarCreator() {
     connect(&dlg, &LC_DlgWidgetCreator::widgetCreationRequest, this, &LC_CreatorInvoker::createToolbar);
     connect(&dlg, &LC_DlgWidgetCreator::widgetDestroyRequest, this, &LC_CreatorInvoker::destroyToolbar);
 
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     dlg.exec();
+#endif
     dlg.deleteLater();
 }
 
@@ -147,7 +150,10 @@ void LC_CreatorInvoker::destroyToolbar(const QString &toolbar_name) {
 
 void LC_CreatorInvoker::invokeMenuCreator() {
     auto dlg = LC_DlgWidgetCreator(m_appWindow, true, m_actionGroupManager);
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     dlg.exec();
+#endif
     loadMenuActivators();
 }
 

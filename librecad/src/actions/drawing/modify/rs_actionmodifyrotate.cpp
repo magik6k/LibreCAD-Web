@@ -421,11 +421,13 @@ void RS_ActionModifyRotate::onCoordinateEvent(int status, [[maybe_unused]]bool i
 
 void RS_ActionModifyRotate::tryTrigger(){
     if (isShowModifyActionDialog()) {
-        if (RS_DIALOGFACTORY->requestRotateDialog(*m_rotateData)) {
-            updateOptions();
-            trigger();
-            finish(false);
-        }
+        RS_DIALOGFACTORY->requestRotateDialog(*m_rotateData, [this](bool accepted){
+            if (accepted) {
+                updateOptions();
+                trigger();
+                finish(false);
+            }
+        });
     }
     else{
         trigger();

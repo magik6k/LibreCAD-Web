@@ -957,8 +957,7 @@ void LC_LayerTreeWidget::removeEmptyLayers(){
         if (emptyLayerIsFiltered){ // not too good to remove something not visible, so let the user one more chance to check
             QString title(QMessageBox::tr("Remove empty layers"));
             QString text = QMessageBox::tr("Layer(s) without entities found, yet they are filtered and not visible.\n\nClear filtering mask and repeat.");
-            QMessageBox msgBox(QMessageBox::Information, title, text, QMessageBox::Ok);
-            msgBox.exec();
+            lc::asyncInformation(this, title, text, QMessageBox::Ok);
         }
         else{// do actual removal
             doRemoveLayerItems(itemsToRemove);
@@ -968,8 +967,7 @@ void LC_LayerTreeWidget::removeEmptyLayers(){
         QString title(QMessageBox::tr("Remove empty layers"));
         QString text = QMessageBox::tr("No layers without entities found, nothing to remove.");
 
-        QMessageBox msgBox(QMessageBox::Information, title, text, QMessageBox::Ok);
-        msgBox.exec();
+        lc::asyncInformation(this, title, text, QMessageBox::Ok);
     }
 }
 
@@ -1788,8 +1786,13 @@ int LC_LayerTreeWidget::invokeLayersRemovalDialog(QStringList &layerNames){
     QMessageBox msgBox(QMessageBox::Warning, title, text_lines.join("\n"), QMessageBox::Ok | QMessageBox::Cancel);
     msgBox.setDetailedText(detail_lines.join("\n"));
 
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async. Return value used by caller.
     int result = msgBox.exec();
     return result;
+#else
+    return QMessageBox::Cancel;
+#endif
 }
 /**
  * Executes layer generic layer edit dialog. If dialog accepted, applies editing results
@@ -1816,7 +1819,12 @@ void LC_LayerTreeWidget::invokeLayerEditOrRenameDialog(LC_LayerTreeItem *pItem, 
     dlg.setParentPath(path);
     dlg.setLayer(layer);
 
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
+#else
+    int dialogResult = 0;
+#endif
     if (dialogResult == QDialog::Accepted){
       QString newName = dlg.getLayerName();
       if (edit){ // do editing for layer
@@ -1896,7 +1904,12 @@ void LC_LayerTreeWidget::invokeLayerAddDialog(LC_LayerTreeItem *parentItem, int 
     tmpLayer->setPen(penCopy);
     dlg.setLayer(tmpLayer);
 
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
+#else
+    int dialogResult = 0;
+#endif
     if (dialogResult == QDialog::Accepted){
       QString layerName = dlg.getLayerName();
       int editedLayerType = dlg.getEditedLayerType();
@@ -1922,7 +1935,12 @@ void LC_LayerTreeWidget::invokeLayerAddDialog(LC_LayerTreeItem *parentItem, int 
 void LC_LayerTreeWidget::invokeSettingsDialog(){
     LC_LayerTreeModelOptions* options = m_layerTreeModel->getOptions();
     LC_LayerTreeOptionsDialog dlg = LC_LayerTreeOptionsDialog(this, options);
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
+#else
+    int dialogResult = 0;
+#endif
     if (dialogResult == QDialog::Accepted){
         options->save();
         update();

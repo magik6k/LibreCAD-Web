@@ -48,6 +48,8 @@ QString LC_InputTextDialog::getText(QWidget *parent, const QString &title, const
 
     dlg.ui->cbInput->setFocus();
 
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     if (dlg.exec() == Accepted){
         *ok = true;
         return dlg.ui->cbInput->currentText();
@@ -56,6 +58,10 @@ QString LC_InputTextDialog::getText(QWidget *parent, const QString &title, const
         *ok = false;
         return "";
     }
+#else
+    *ok = false;
+    return "";
+#endif
 }
 
 int LC_InputTextDialog::selectId(QWidget *parent, const QString &title, const QString &label,
@@ -71,6 +77,8 @@ int LC_InputTextDialog::selectId(QWidget *parent, const QString &title, const QS
         cb_input->addItem(p.second, p.first);
     }
 
+    #ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     if (dlg.exec() == Accepted){
         *ok = true;
         return cb_input->itemData(cb_input->currentIndex()).toInt();
@@ -79,4 +87,8 @@ int LC_InputTextDialog::selectId(QWidget *parent, const QString &title, const QS
         *ok = false;
         return -1;
     }
+#else
+    *ok = false;
+    return -1;
+#endif
 }

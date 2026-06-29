@@ -1150,9 +1150,12 @@ QString QG_DlgOptionsGeneral::selectFolder(const QString &title){
     dlg.setFileMode(QFileDialog::Directory);
     dlg.setOption(QFileDialog::ShowDirsOnly);
 
+#ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (dlg.exec()) {
         folder = dlg.selectedFiles()[0];
     }
+#endif
     return folder;
 }
 
@@ -1161,11 +1164,14 @@ void QG_DlgOptionsGeneral::setLibraryPath(){
     QG_FileDialog dlg(this);
     dlg.setFileMode(QFileDialog::Directory);
 
+#ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (dlg.exec()) {
         auto dir = dlg.selectedFiles()[0];
         lePathLibrary->setText(QDir::toNativeSeparators(dir));
         setRestartNeeded();
     }
+#endif
 }
 
 void QG_DlgOptionsGeneral::on_cbVisualizeHoveringClicked(){

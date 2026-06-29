@@ -389,7 +389,12 @@ void LC_PenPaletteWidget::invokeOptionsDialog(bool focusOnFile){
     LC_PenPaletteOptions * options = m_penPaletteModel->getOptions();
     LC_PenPaletteOptionsDialog dlg = LC_PenPaletteOptionsDialog(this, options, focusOnFile);
     QString oldFileName = options->pensFileName;
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
+#else
+    int dialogResult = 0;
+#endif
     if (dialogResult == QDialog::Accepted){
         options->saveToSettings();
         m_penPaletteModel->update(true);
@@ -1341,8 +1346,13 @@ int LC_PenPaletteWidget::invokeItemRemovalDialog(QString &penName){
     QMessageBox msgBox(QMessageBox::Warning, title, text_lines.join("\n"), QMessageBox::Ok | QMessageBox::Cancel);
     msgBox.setDetailedText(detail_lines.join("\n"));
 
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async. Return value used by caller.
     int result = msgBox.exec();
     return result;
+#else
+    return QMessageBox::Cancel;
+#endif
 }
 
 /**
@@ -1364,8 +1374,13 @@ int LC_PenPaletteWidget::invokeItemMultiRemovalDialog(QList<LC_PenItem*> &penIte
     QMessageBox msgBox(QMessageBox::Warning, title, text_lines.join("\n"), QMessageBox::Ok | QMessageBox::Cancel);
     msgBox.setDetailedText(detail_lines.join("\n"));
 
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async. Return value used by caller.
     int result = msgBox.exec();
     return result;
+#else
+    return QMessageBox::Cancel;
+#endif
 }
 
 /**
@@ -1380,8 +1395,7 @@ void LC_PenPaletteWidget::showNoSelectionDialog(bool hasOnFrozenLayers, bool has
                               (hasOnFrozenLayers) ? QMessageBox::tr("Such entities exist on frozen layers.\n"):"",
                               (hasOnLockedLayers) ? QMessageBox::tr("Such entities exist on locked layers.\n"):"",
                               QMessageBox::tr("Please use different pen attributes."),};
-    QMessageBox msgBox(QMessageBox::Warning, title, text_lines.join("\n"), QMessageBox::Ok | QMessageBox::Cancel);
-    msgBox.exec();
+    lc::asyncWarning(nullptr, title, text_lines.join("\n"), QMessageBox::Ok | QMessageBox::Cancel);
 }
 
 /**
@@ -1390,8 +1404,7 @@ void LC_PenPaletteWidget::showNoSelectionDialog(bool hasOnFrozenLayers, bool has
 void LC_PenPaletteWidget::showEntitySelectionInfoDialog(){
     QString title(QMessageBox::tr("Set pen by entity"));
     QString text = QMessageBox::tr("Please select only one entity to pick pen setting.");
-    QMessageBox msgBox(QMessageBox::Information, title, text, QMessageBox::Ok);
-    msgBox.exec();
+    lc::asyncInformation(this, title, text, QMessageBox::Ok);
 }
 
 /**
@@ -1402,9 +1415,14 @@ bool LC_PenPaletteWidget::invokeUnableToSavePenDataDialog(){
     QString title(QMessageBox::tr("Saving Pens Data"));
     QString text = QMessageBox::tr("Unable to save pens data to specified pens file. Would you like to specify correct path to the file?");
     QMessageBox msgBox(QMessageBox::Information, title, text, QMessageBox::Yes | QMessageBox::No);
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async. Return value used by caller.
     int dlgResult = msgBox.exec();
     bool result = dlgResult == QMessageBox::Yes;
     return result;
+#else
+    return false;
+#endif
 }
 
 void LC_PenPaletteWidget::updateWidgetSettings(){

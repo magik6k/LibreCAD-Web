@@ -100,15 +100,16 @@ void LC_ActionFileExportMakerCam::trigger() {
 
     if (m_graphic != nullptr) {
 
-        bool accepted = RS_DIALOGFACTORY->requestOptionsMakerCamDialog();
-
-        if (accepted) {
-            QString filename = RS_DIALOGFACTORY->requestFileSaveAsDialog(tr("Export as"),
-                                                                         "",
-                                                                         "Scalable Vector Graphics (*.svg)");
-            writeSvg(filename, *m_graphic);
-        }
+        RS_DIALOGFACTORY->requestOptionsMakerCamDialog([this](bool accepted){
+            if (accepted) {
+                QString filename = RS_DIALOGFACTORY->requestFileSaveAsDialog(tr("Export as"),
+                                                                             "",
+                                                                             "Scalable Vector Graphics (*.svg)");
+                writeSvg(filename, *m_graphic);
+            }
+            finish(false);
+        });
+    } else {
+        finish(false);
     }
-
-    finish(false);
 }

@@ -307,9 +307,11 @@ void RS_ActionModifyScale::onCoordinateEvent(int status, [[maybe_unused]]bool is
             m_actionData->data.referencePoint = mouse;
             moveRelativeZero(mouse);
             if (isShowModifyActionDialog()) {
-                if (RS_DIALOGFACTORY->requestScaleDialog(m_actionData->data)) {
-                    tryTrigger();
-                }
+                RS_DIALOGFACTORY->requestScaleDialog(m_actionData->data, [this](bool accepted){
+                    if (accepted) {
+                        tryTrigger();
+                    }
+                });
             }
             else{
                 tryTrigger();

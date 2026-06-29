@@ -38,12 +38,15 @@ void RS_ActionLayersAdd::trigger() {
     RS_DEBUG->print("add layer");
 
     if (m_graphic) {
-        RS_Layer* layer = RS_DIALOGFACTORY->requestNewLayerDialog(m_graphic->getLayerList());
-        if (layer != nullptr) {
-            m_graphic->addLayer(layer);
-        }
+        RS_DIALOGFACTORY->requestNewLayerDialog(m_graphic->getLayerList(), [this](RS_Layer* layer){
+            if (layer != nullptr) {
+                m_graphic->addLayer(layer);
+            }
+            finish(false);
+        });
+    } else {
+        finish(false);
     }
-    finish(false);
 }
 
 void RS_ActionLayersAdd::init(int status) {

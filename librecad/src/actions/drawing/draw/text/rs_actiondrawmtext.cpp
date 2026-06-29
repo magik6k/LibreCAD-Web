@@ -45,16 +45,19 @@ void RS_ActionDrawMText::init(int status){
     switch (status) {
         case ShowDialog: {
             reset();
-            RS_MText tmp(nullptr, *m_mtextData);
-            if (RS_DIALOGFACTORY->requestMTextDialog(&tmp, m_viewport)){
-                const RS_MTextData &editedData = tmp.getData();
-                m_mtextData.reset(new RS_MTextData(editedData));
-                setStatus(SetPos);
-                updateOptions();
-            } else {
-                hideOptions();
-                finish(true);
-            }
+            auto* tmp = new RS_MText(nullptr, *m_mtextData);
+            RS_DIALOGFACTORY->requestMTextDialog(tmp, m_viewport, [this, tmp](bool accepted){
+                if (accepted){
+                    const RS_MTextData &editedData = tmp->getData();
+                    m_mtextData.reset(new RS_MTextData(editedData));
+                    setStatus(SetPos);
+                    updateOptions();
+                } else {
+                    hideOptions();
+                    finish(true);
+                }
+                delete tmp;
+            });
             break;
         }
         case SetPos: {

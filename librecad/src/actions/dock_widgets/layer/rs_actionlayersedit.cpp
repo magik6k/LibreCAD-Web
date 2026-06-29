@@ -41,26 +41,29 @@ void RS_ActionLayersEdit::trigger() {
     RS_DEBUG->print("RS_ActionLayersEdit::trigger");
 
     if (m_graphic) {
-        RS_Layer* layer = RS_DIALOGFACTORY->requestEditLayerDialog(m_graphic->getLayerList());
+        RS_DIALOGFACTORY->requestEditLayerDialog(m_graphic->getLayerList(), [this](RS_Layer* layer){
+            if (layer) {
+                m_graphic->editLayer(m_graphic->getActiveLayer(), *layer);
 
-        if (layer) {
-            m_graphic->editLayer(m_graphic->getActiveLayer(), *layer);
+                // update updateable entities on the layer that has changed
 
-            // update updateable entities on the layer that has changed
+                for(auto e: *m_graphic){
 
-            for(auto e: *m_graphic){
-
-                RS_Layer* l = e->getLayer();
-                if (l && l->getName()==layer->getName()) {
-                    e->update();
+                    RS_Layer* l = e->getLayer();
+                    if (l && l->getName()==layer->getName()) {
+                        e->update();
+                    }
                 }
             }
-        }
-    }
-    finish(false);
+            finish(false);
 
-    // m_graphic->getLayerList()->getLayerWitget()->slotUpdateLayerList();
-    redrawDrawing();
+            // m_graphic->getLayerList()->getLayerWitget()->slotUpdateLayerList();
+            redrawDrawing();
+        });
+    } else {
+        finish(false);
+        redrawDrawing();
+    }
 }
 
 void RS_ActionLayersEdit::init(int status) {

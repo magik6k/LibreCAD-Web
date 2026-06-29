@@ -220,7 +220,12 @@ int LC_NamedViewsListWidget::getSingleSelectedRow() const {
 void LC_NamedViewsListWidget::invokeOptionsDialog() {
     int selectedRow = getSingleSelectedRow();
     LC_DlgNamedViewsListOptions dlg = LC_DlgNamedViewsListOptions(m_options, this);
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
+#else
+    int dialogResult = 0;
+#endif
     if (dialogResult == QDialog::Accepted){
         m_options->save();
         updateData(false);

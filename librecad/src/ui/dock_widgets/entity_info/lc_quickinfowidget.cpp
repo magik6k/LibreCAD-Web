@@ -698,36 +698,40 @@ void LC_QuickInfoWidget::onEditEntityProperties(){
         RS_Entity *en = findEntityById(entityId);
         if (en != nullptr){
             // entity found, do editing
-            std::unique_ptr<RS_Entity> clone{en->clone()};
+            RS_Entity* clone = en->clone();
             en->setSelected(true);
 
-            RS_Entity* newEntity = clone.get();
-            if (RS_DIALOGFACTORY->requestModifyEntityDialog(newEntity, m_graphicView->getViewPort())){
-                // properties changed, do edit
-                m_document->addEntity(newEntity);
+            RS_Entity* newEntity = clone;
+            RS_DIALOGFACTORY->requestModifyEntityDialog(newEntity, m_graphicView->getViewPort(), [this, en, clone, newEntity](bool accepted){
+                if (accepted){
+                    // properties changed, do edit
+                    m_document->addEntity(newEntity);
 
-                // update widget view
-                processEntity(newEntity);
-                en->setSelected(false);
-                clone->setSelected(false);
+                    // update widget view
+                    processEntity(newEntity);
+                    en->setSelected(false);
+                    clone->setSelected(false);
 
-                m_document->startUndoCycle();
-                m_document->addUndoable(newEntity);
-                en->setUndoState(true);
-                m_document->addUndoable(en);
-                m_document->endUndoCycle();
+                    m_document->startUndoCycle();
+                    m_document->addUndoable(newEntity);
+                    en->setUndoState(true);
+                    m_document->addUndoable(en);
+                    m_document->endUndoCycle();
 
-                clone.release();
-
-                auto selectionInfo = m_document->getSelectionInfo();
-                LC_ActionContext* ctx =  QC_ApplicationWindow::getAppWindow().get()->getActionContext();
-                ctx->updateSelectionWidget(selectionInfo.count, selectionInfo.length);
-            }
+                    auto selectionInfo = m_document->getSelectionInfo();
+                    LC_ActionContext* ctx =  QC_ApplicationWindow::getAppWindow().get()->getActionContext();
+                    ctx->updateSelectionWidget(selectionInfo.count, selectionInfo.length);
+                } else {
+                    delete clone;
+                    en->setSelected(false);
+                }
+                m_graphicView->redraw();
+            });
         }
         else{ // entity not found, cleanup
             clearEntityInfo();
+            m_graphicView->redraw();
         }
-        m_graphicView->redraw();
     }
 }
 
@@ -796,7 +800,12 @@ void LC_QuickInfoWidget::invokeOptionsDialog(){
     LC_QuickInfoWidgetOptionsDialog dlg = LC_QuickInfoWidgetOptionsDialog(this, m_options.get());
 
     bool oldDisplayDistance = m_options->displayDistanceAndAngle;
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
+#else
+    int dialogResult = 0;
+#endif
     if (dialogResult == QDialog::Accepted){
         m_options->save();
         // do refresh of collected points, if needed

@@ -237,13 +237,15 @@ void RS_ActionModifyMoveRotate::onCoordinateEvent(int status, [[maybe_unused]]bo
 
 void RS_ActionModifyMoveRotate::doPerformTrigger() {
     if (isShowModifyActionDialog()) {
-        if (RS_DIALOGFACTORY->requestMoveRotateDialog(m_actionData->data)) {
-            updateOptions();
-            trigger();
-        }
-        else{
-            setStatus(SetTargetPoint);
-        }
+        RS_DIALOGFACTORY->requestMoveRotateDialog(m_actionData->data, [this](bool accepted){
+            if (accepted) {
+                updateOptions();
+                trigger();
+            }
+            else{
+                setStatus(SetTargetPoint);
+            }
+        });
     }
     else{
         trigger();

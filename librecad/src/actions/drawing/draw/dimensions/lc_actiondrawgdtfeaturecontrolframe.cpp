@@ -44,6 +44,8 @@ void LC_ActionDrawGDTFeatureControlFrame::init(int status) {
         // fixme - sand - potentially, we may reuse values were entered previously via settings or so .... not sure whether it's necessary, yet still
         auto entity  = new LC_Tolerance(m_document, LC_ToleranceData{{0,0}, {0,0}, "", ""});
         LC_DlgTolerance dlg(QC_ApplicationWindow::getAppWindow().get(), m_viewport, entity, true);
+#ifndef Q_OS_WASM
+        // TODO Phase 4: convert to async open()+finished
         if (dlg.exec() == QDialog::Accepted) {
             m_actionData->m_entity = entity;
             setStatus(SetInsertionPoint);
@@ -52,6 +54,10 @@ void LC_ActionDrawGDTFeatureControlFrame::init(int status) {
             delete entity;
             init(-1);
         }
+#else
+        delete entity;
+        init(-1);
+#endif
     }
 }
 

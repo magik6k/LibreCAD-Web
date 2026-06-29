@@ -463,6 +463,8 @@ void LC_DlgDimension::onDimStyleOverrideNew([[maybe_unused]]bool val) {
             dimStyleManager.refreshPreview();
             dimStyleManager.setWindowTitle(tr("New Dimension Style Override - ") + itemToOverride->displayName());
             QApplication::restoreOverrideCursor();
+#ifndef Q_OS_WASM
+            // TODO Phase 4: convert to async open()+finished
             if (dimStyleManager.exec() == QDialog::Accepted) {
                 auto item = new LC_DimStyleItem(newOverrideStyle, 0, false);
                 item->setOverrideItem(true);
@@ -481,6 +483,9 @@ void LC_DlgDimension::onDimStyleOverrideNew([[maybe_unused]]bool val) {
             else {
               delete newOverrideStyle;
             }
+#else
+            delete newOverrideStyle;
+#endif
         }
     }
 }
@@ -514,10 +519,13 @@ void LC_DlgDimension::onDimStyleOverrideEdit([[maybe_unused]]bool checked) {
             dimStyleManager.setWindowTitle(tr("Edit Dimension Style Override - ") +
                     LC_DimStyleItem::getDisplayDimStyleName(originalStyleToEdit));
             QApplication::restoreOverrideCursor();
+#ifndef Q_OS_WASM
+            // TODO Phase 4: convert to async open()+finished
             if (dimStyleManager.exec() == QDialog::Accepted) {
                 styleCopyToEdit->copyTo(originalStyleToEdit);
                 updateDimStylePreview(originalStyleToEdit, model, true, baseStyleName);
             };
+#endif
             delete styleCopyToEdit;
         }
         else { // just display style setting in read only mode
@@ -537,7 +545,10 @@ void LC_DlgDimension::onDimStyleOverrideEdit([[maybe_unused]]bool checked) {
             dimStyleManager.refreshPreview();
             dimStyleManager.setReadOnly();
             QApplication::restoreOverrideCursor();
+#ifndef Q_OS_WASM
+            // TODO Phase 4: convert to async open()+finished
             dimStyleManager.exec();
+#endif
         }
     }
 }

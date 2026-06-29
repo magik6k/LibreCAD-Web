@@ -341,6 +341,9 @@ QString QG_FileDialog::getSaveFileName(QWidget* parent, RS2::FormatType* type) {
     fileDlg->selectNameFilter(defFilter);
 
     // run dialog:
+#ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
+    // TODO Phase 4: restructure to recursive callback (loop-driven)
     do {
         // accepted:
         if (fileDlg->exec()==QDialog::Accepted) {
@@ -430,6 +433,7 @@ QString QG_FileDialog::getSaveFileName(QWidget* parent, RS2::FormatType* type) {
         LC_SET_ONE("Paths","Save", QFileInfo(fn).absolutePath());
         //RS_SETTINGS->writeEntry("/SaveFilter", fileDlg->selectedFilter());
     }
+#endif
 
     delete fileDlg;
     return fn;
@@ -503,6 +507,8 @@ QString QG_FileDialog::getOpenFileName(QWidget* parent, RS2::FormatType* type) {
     fileDlg->setContentsPreview(prev, prev);
     */
 
+    #ifndef Q_OS_WASM
+    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (fileDlg->exec()==QDialog::Accepted) {
         QStringList fl = fileDlg->selectedFiles();
         if (!fl.isEmpty())
@@ -535,6 +541,7 @@ QString QG_FileDialog::getOpenFileName(QWidget* parent, RS2::FormatType* type) {
         LC_SET("OpenFilter", fileDlg->selectedNameFilter());
         LC_GROUP_END();
     }
+#endif
 
     RS_DEBUG->print("QG_FileDialog::getOpenFileName: fileName: %s", fn.toLatin1().data());
     RS_DEBUG->print("QG_FileDialog::getOpenFileName: OK");

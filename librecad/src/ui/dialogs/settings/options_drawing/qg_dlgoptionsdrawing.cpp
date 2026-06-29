@@ -395,6 +395,8 @@ void QG_DlgOptionsDrawing::onCustomVariableAdd([[maybe_unused]]bool checked) {
         propertyNames.push_back(propertyName);
     }
     dlg.setPropertyNames(&propertyNames);
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     if (dlg.exec() == QDialog::Accepted) {
         QString propertyName = dlg.getPropertyName();
         QString propertyValue = dlg.getPropertyValue();
@@ -404,6 +406,7 @@ void QG_DlgOptionsDrawing::onCustomVariableAdd([[maybe_unused]]bool checked) {
         twCustomVars->setItem(rowCount,1, new QTableWidgetItem(propertyValue));
         pbCustomVarDelete->setEnabled(true);
     }
+#endif
     // twCustomVars->resizeColumnsToContents();
     // twCustomVars->horizontalHeader()->setStretchLastSection(true);
     // twCustomVars->horizontalHeader()->setSectionR    esizeMode(QHeaderView::Stretch);
@@ -510,6 +513,8 @@ QString QG_DlgOptionsDrawing::askForUniqueDimStyleName(const QString &caption, c
     QString value = defaultText;
     auto* model = getDimStylesModel();
     int i = 1;
+#ifndef Q_OS_WASM
+    // TODO Phase 4: restructure to recursive callback (loop-driven)
     do {
         styleName = LC_InputTextDialog::getText(this, caption,prompt, {}, true, value, &ok);
         styleName = styleName.trimmed();
@@ -527,6 +532,9 @@ QString QG_DlgOptionsDrawing::askForUniqueDimStyleName(const QString &caption, c
     }
     while (styleNameNotUnique);
     return styleName;
+#else
+    return "";
+#endif
 }
 
 void QG_DlgOptionsDrawing::onDimStyleNew([[maybe_unused]]bool checked) {
@@ -548,6 +556,8 @@ void QG_DlgOptionsDrawing::onDimStyleNew([[maybe_unused]]bool checked) {
     QList<LC_DimStyleItem*> styleItems;
     model->collectAllStyleItems(styleItems);
     dlgNewDimStyle.setup(defaultItem, styleItems);
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     if (dlgNewDimStyle.exec() == Accepted) {
         newStyleName = dlgNewDimStyle.getStyleName();
         auto styleItemBaseOn = dlgNewDimStyle.getBaseDimStyle();
@@ -555,6 +565,7 @@ void QG_DlgOptionsDrawing::onDimStyleNew([[maybe_unused]]bool checked) {
 
         doCreateDimStyle(newStyleName, model, styleItemBaseOn, newDimType);
     }
+#endif
 }
 
 void QG_DlgOptionsDrawing::expandStylesTree() {
@@ -588,6 +599,8 @@ void QG_DlgOptionsDrawing::doCreateDimStyle(const QString &newStyleName, LC_DimS
     QApplication::restoreOverrideCursor();
     dimStyleManager.refreshPreview();
 
+#ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     if (dimStyleManager.exec() == QDialog::Accepted) {
         auto item = new LC_DimStyleItem(styleCopyToEdit, 0, false);
         model->addItem(item);
@@ -598,6 +611,9 @@ void QG_DlgOptionsDrawing::doCreateDimStyle(const QString &newStyleName, LC_DimS
     else {
         delete styleCopyToEdit;
     }
+#else
+    delete styleCopyToEdit;
+#endif
 }
 
 void QG_DlgOptionsDrawing::onDimStyleEdit([[maybe_unused]]bool checked) {
@@ -639,11 +655,14 @@ void QG_DlgOptionsDrawing::onDimStyleEdit([[maybe_unused]]bool checked) {
         dimStyleManager.setWindowTitle(tr("Dimension style editing - ") + LC_DimStyleItem::getDisplayDimStyleName(originalStyleToEdit));
         QApplication::restoreOverrideCursor();
 
+#ifndef Q_OS_WASM
+        // TODO Phase 4: convert to async open()+finished
         if (dimStyleManager.exec() == QDialog::Accepted) {
             styleCopyToEdit->copyTo(originalStyleToEdit);
             m_hasImportantModificationsToAskOnCancel = true;
             updateDimStylePreview(originalStyleToEdit, model);
         };
+#endif
         delete styleCopyToEdit;
     }
 }

@@ -36,6 +36,8 @@ bool LC_ExportToImageService::exportGraphicsToImage(RS_Graphic* graphic, const Q
     graphic->calculateBorders();
     imageOptionsDialog.setGraphicSize(graphic->getSize() * 2.);
 
+    #ifndef Q_OS_WASM
+    // TODO Phase 4: convert to async open()+finished
     if (imageOptionsDialog.exec() == QDialog::Accepted) {
         LC_ImageExporter::ExportOptions options;
         options.size = imageOptionsDialog.getSize();
@@ -67,5 +69,6 @@ bool LC_ExportToImageService::exportGraphicsToImage(RS_Graphic* graphic, const Q
         QApplication::restoreOverrideCursor();
         return ret;
     }
+#endif
     return true;
 }
