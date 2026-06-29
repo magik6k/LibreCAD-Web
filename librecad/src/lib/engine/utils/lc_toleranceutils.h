@@ -112,7 +112,7 @@ namespace LC_ToleranceUtils
         {TOTAL_RUNOUT, ":/gdt/chars/totalrunout.lci", 1, 2, false, false, BoundaryModifierMode::NONE}
     };
 
-    bool LC_ToleranceUtils::isAllowedDatumName(const QString& datumName);
+    bool isAllowedDatumName(const QString& datumName);
 
 };
 

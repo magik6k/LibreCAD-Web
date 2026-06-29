@@ -27,8 +27,12 @@
 
 #include "lc_containertraverser.h"
 #include "lc_graphicviewport.h"
+#ifndef Q_OS_WASM
 #include "qc_applicationwindow.h"
 #include "qg_dialogfactory.h"
+#else
+#define QG_DIALOGFACTORY RS_DIALOGFACTORY
+#endif
 #include "rs_dialogfactory.h"
 #include "rs_entitycontainer.h"
 #include "rs_information.h"
@@ -63,12 +67,16 @@ void RS_Selection::selectSingle(RS_Entity *e){
 
                 if (selectedBlock != nullptr){
                     // Display the selected block as active in the block widget
+#ifndef Q_OS_WASM
                     QC_ApplicationWindow::getAppWindow()->showBlockActivated(selectedBlock);
                     // Display the selected block name
                     QG_DIALOGFACTORY->displayBlockName(selectedBlock->getName(), true);
+#endif
                 }
             } else {
+#ifndef Q_OS_WASM
                 QG_DIALOGFACTORY->displayBlockName("", false);
+#endif
             }
             m_graphicView->notifyChanged();
         }

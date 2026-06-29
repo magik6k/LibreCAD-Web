@@ -29,7 +29,9 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 
+#ifndef Q_OS_WASM
 #include "qc_applicationwindow.h"
+#endif
 #include "rs_debug.h"
 #include "rs_entitycontainer.h"
 #include "rs_image.h"
@@ -48,6 +50,7 @@ namespace
     QString imageRelativePathName(QString& imageFile){
         // fixme - sand - files - this logic is incorrect, as it relies on the currently open document.
         // relative part should be calculated via graphics...
+#ifndef Q_OS_WASM
         auto currentDocumentFileName = QC_ApplicationWindow::getAppWindow()->getCurrentDocumentFileName();
         if (currentDocumentFileName.isEmpty() || imageFile.isEmpty()) {
             return imageFile;
@@ -69,6 +72,10 @@ namespace
                 return dxfFileInfo.canonicalPath() + "/" + fileInfo.fileName();
             }
         }
+#else
+        // WASM headless: no application window, keep path as-is.
+        return imageFile;
+#endif
         return {};
     }
 }

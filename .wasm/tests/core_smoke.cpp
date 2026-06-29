@@ -6,9 +6,11 @@
  */
 
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <string>
 
+#include <QCoreApplication>
 #include <QString>
 
 #include "rs.h"
@@ -16,12 +18,26 @@
 #include "rs_filterdxfrw.h"
 #include "rs_entitycontainer.h"
 #include "rs_entity.h"
+#include "rs_settings.h"
 #include "rs_vector.h"
 #include "lc_makercamsvg.h"
 #include "lc_xmlwriterqxmlstreamwriter.h"
 
 int main() {
+    setvbuf(stdout, NULL, _IONBF, 0);
     std::printf("=== LibreCAD WASM Core Smoke Test ===\n");
+
+    // Qt application + settings singleton must exist before constructing
+    // RS_Graphic, whose constructor reads default settings (unit, grid, ...).
+    static int qargc = 1;
+    static char qarg0[] = "core_smoke";
+    static char *qargv[] = {qarg0, nullptr};
+    if (!QCoreApplication::instance())
+        new QCoreApplication(qargc, qargv);
+    QCoreApplication::setOrganizationName("LibreCAD");
+    QCoreApplication::setApplicationName("LibreCAD-tests");
+    RS_Settings::init("LibreCAD", "LibreCAD-tests");
+    std::printf("    Settings initialised\n");
 
     // -----------------------------------------------------------------------
     // 1. Create a graphic document

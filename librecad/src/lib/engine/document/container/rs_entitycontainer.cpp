@@ -34,7 +34,15 @@
 
 #include "lc_containertraverser.h"
 #include "lc_looputils.h"
+#ifndef Q_OS_WASM
 #include "qg_dialogfactory.h"
+#else
+// WASM: qg_dialogfactory.h lives in the QtWidgets UI layer. The
+// QG_DIALOGFACTORY macro is identical to RS_DIALOGFACTORY (both resolve to
+// RS_DialogFactory::instance()->getFactoryObject()), already available via
+// rs_dialogfactory.h included below.
+#define QG_DIALOGFACTORY RS_DIALOGFACTORY
+#endif
 #include "rs_constructionline.h"
 #include "rs_debug.h"
 #include "rs_dialogfactory.h"
@@ -1699,7 +1707,9 @@ bool RS_EntityContainer::optimizeContours() {
                 continue;
             } else {
                 // fixme - sand - isn't it a really bad dependency? check later and remove
+#ifndef Q_OS_WASM
                 QG_DIALOGFACTORY->commandMessage(errMsg.arg(dist).arg(vpTmp.x).arg(vpTmp.y).arg(vpEnd.x).arg(vpEnd.y));
+#endif
                 RS_DEBUG->print(RS_Debug::D_ERROR, "RS_EntityContainer::optimizeContours: hatch failed due to a gap");
                 closed = false;
                 break;

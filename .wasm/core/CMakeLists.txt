@@ -24,10 +24,25 @@ find_path(Boost_INCLUDE_DIR
         "$ENV{Boost_ROOT}"
         "${BOOST_INCLUDEDIR}"
         "$ENV{BOOST_INCLUDEDIR}"
+        /usr/local
+        /usr
     PATH_SUFFIXES include
+    NO_CMAKE_FIND_ROOT_PATH
 )
 if(NOT Boost_INCLUDE_DIR)
     message(FATAL_ERROR "Boost headers not found. Set BOOST_ROOT or Boost_INCLUDE_DIR to a directory containing boost/version.hpp.")
+endif()
+
+# The host's /usr/include contains both boost/ (which we want) and glibc
+# headers (stdlib.h, math.h, ...) which must NOT be on the wasm include path
+# because they would shadow emscripten's musl libc and fail to find
+# bits/libc-header-start.h. Expose only the boost/ subdirectory by creating
+# a clean directory holding a symlink to the real boost headers.
+set(BoostCleanInclude "${CMAKE_BINARY_DIR}/boost_clean")
+file(MAKE_DIRECTORY "${BoostCleanInclude}")
+if(NOT EXISTS "${BoostCleanInclude}/boost")
+    execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink
+        "${Boost_INCLUDE_DIR}/boost" "${BoostCleanInclude}/boost")
 endif()
 
 # ---------------------------------------------------------------------------
@@ -57,6 +72,26 @@ file(GLOB_RECURSE GUI_SOURCES          CONFIGURE_DEPENDS
     "${LCAD_ROOT}/librecad/src/lib/gui/*.cpp"
     "${LCAD_ROOT}/librecad/src/lib/gui/*.h"
 )
+file(GLOB_RECURSE DEBUG_SOURCES        CONFIGURE_DEPENDS
+    "${LCAD_ROOT}/librecad/src/lib/debug/*.cpp"
+    "${LCAD_ROOT}/librecad/src/lib/debug/*.h"
+)
+file(GLOB_RECURSE INFORMATION_SOURCES  CONFIGURE_DEPENDS
+    "${LCAD_ROOT}/librecad/src/lib/information/*.cpp"
+    "${LCAD_ROOT}/librecad/src/lib/information/*.h"
+)
+file(GLOB_RECURSE CREATION_SOURCES     CONFIGURE_DEPENDS
+    "${LCAD_ROOT}/librecad/src/lib/creation/*.cpp"
+    "${LCAD_ROOT}/librecad/src/lib/creation/*.h"
+)
+file(GLOB_RECURSE MODIFICATION_SOURCES CONFIGURE_DEPENDS
+    "${LCAD_ROOT}/librecad/src/lib/modification/*.cpp"
+    "${LCAD_ROOT}/librecad/src/lib/modification/*.h"
+)
+file(GLOB_RECURSE SCRIPTING_SOURCES    CONFIGURE_DEPENDS
+    "${LCAD_ROOT}/librecad/src/lib/scripting/*.cpp"
+    "${LCAD_ROOT}/librecad/src/lib/scripting/*.h"
+)
 file(GLOB_RECURSE LIBDXFRW_SOURCES     CONFIGURE_DEPENDS
     "${LCAD_ROOT}/libraries/libdxfrw/src/*.cpp"
     "${LCAD_ROOT}/libraries/libdxfrw/src/*.h"
@@ -77,6 +112,11 @@ set(ALL_CORE_SOURCES
     ${FILTERS_SOURCES}
     ${GENERATORS_SOURCES}
     ${GUI_SOURCES}
+    ${DEBUG_SOURCES}
+    ${INFORMATION_SOURCES}
+    ${CREATION_SOURCES}
+    ${MODIFICATION_SOURCES}
+    ${SCRIPTING_SOURCES}
     ${LIBDXFRW_SOURCES}
     ${MUPARSER_SOURCES}
     ${JWWLIB_SOURCES}
@@ -113,11 +153,19 @@ list(FILTER ALL_CORE_SOURCES EXCLUDE REGEX "lc_settingsexporter\\.")
 # 5) Image exporter (generators/image) — requires QtSvg (QSvgGenerator)
 list(FILTER ALL_CORE_SOURCES EXCLUDE REGEX "lc_imageexporter\\.")
 
+# 6) Legacy rs_filterdxf — depends on obsolete dl_dxf.h API (removed from
+#    libdxfrw). The active filter is rs_filterdxfrw (libdxfrw.h).
+list(FILTER ALL_CORE_SOURCES EXCLUDE REGEX "rs_filterdxf\\.")
+
+# 7) dl_jww-copy.cpp — stale duplicate of dl_jww.cpp referencing removed
+#    DL_Jww members (readDxfGroups, processDXFGroup, getChoppedLine, ...).
+list(FILTER ALL_CORE_SOURCES EXCLUDE REGEX "dl_jww-copy\\.cpp")
+
 # ---------------------------------------------------------------------------
 # Include directories (extracted from main CMakeLists.txt SHARED_INCLUDES)
 # ---------------------------------------------------------------------------
 set(LCAD_INCLUDES
-    ${Boost_INCLUDE_DIR}
+    ${BoostCleanInclude}
     ${LCAD_ROOT}/libraries/jwwlib/src
     ${LCAD_ROOT}/libraries/libdxfrw/src
     ${LCAD_ROOT}/libraries/libdxfrw/src/intern
@@ -190,6 +238,6 @@ target_link_libraries(core_smoke PRIVATE lccore Qt6::Core Qt6::Gui)
 target_include_directories(core_smoke PRIVATE ${LCAD_INCLUDES})
 
 target_link_options(core_smoke PRIVATE
-    "--preload-file ${CMAKE_CURRENT_SOURCE_DIR}/../tests/sample.dxf@/sample.dxf"
+    "--embed-file ${CMAKE_CURRENT_SOURCE_DIR}/../tests/sample.dxf@/sample.dxf"
     "-sALLOW_MEMORY_GROWTH=1"
 )
