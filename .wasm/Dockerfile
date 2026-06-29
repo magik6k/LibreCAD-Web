@@ -33,6 +33,10 @@ ENV QT_HOST_PATH=/opt/Qt/${QT_VERSION}/gcc_64
 ENV QT_WASM_PATH=/opt/Qt/${QT_VERSION}/wasm_singlethread
 ENV PATH=/opt/emsdk:/opt/emsdk/upstream/emscripten:${PATH}
 
+# Boost headers (header-only deps used by the core engine)
+RUN apt-get update && apt-get install -y --no-install-recommends libboost-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
