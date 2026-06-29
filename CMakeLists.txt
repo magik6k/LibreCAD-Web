@@ -1637,6 +1637,14 @@ if(EMSCRIPTEN)
     target_link_libraries(librecad_lib PRIVATE
         Qt6::Core Qt6::Widgets Qt6::Gui Qt6::Svg
     )
+    # lc_printing.cpp depends on Qt6::PrintSupport (QPrinter/QPrintDialog),
+    # which is unavailable on the wasm target. Instead, ship a wasm-only PDF
+    # export path (lc_wasm_pdf_export.cpp) that uses QPdfWriter (QtGui) and
+    # QFileDialog::saveFileContent to trigger a browser download.
+    target_sources(librecad_lib PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/librecad/src/lib/printing/lc_wasm_pdf_export.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/librecad/src/lib/printing/lc_wasm_pdf_export.h
+    )
 else()
     target_link_libraries(librecad_lib PRIVATE
         Qt6::Core Qt6::Widgets Qt6::Gui Qt6::PrintSupport Qt6::Svg Qt6::Network
@@ -1704,6 +1712,22 @@ if(EMSCRIPTEN)
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/fonts@/librecad/support/fonts"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/patterns@/librecad/support/patterns"
         "SHELL:--pre-js ${CMAKE_SOURCE_DIR}/.wasm/prejs.js"
+    )
+    # Custom HTML shell — overrides Qt's default wasm shell with a splash
+    # screen + progress bar and pulls in our logo. Qt's wasm CMake does not
+    # honour QT_WASM_HTML_HEADER across all 6.8.x point releases, so we
+    # also copy the shell (and its assets) into the build dir as a fallback
+    # that runs after Qt emits its own librecad.html.
+    set_target_properties(librecad PROPERTIES
+        QT_WASM_HTML_HEADER "${CMAKE_SOURCE_DIR}/.wasm/shell.html")
+    add_custom_command(TARGET librecad POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/.wasm/shell.html"
+            "$<TARGET_FILE_DIR:librecad>/librecad.html"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/.wasm/shell-resources/librecad-logo.svg"
+            "$<TARGET_FILE_DIR:librecad>/librecad-logo.svg"
+        COMMENT "Installing custom HTML shell + logo"
     )
 else()
     target_link_libraries(librecad PRIVATE

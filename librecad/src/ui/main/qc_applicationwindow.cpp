@@ -69,6 +69,9 @@
 #ifndef LC_NO_PRINT
 #include "lc_printing.h"
 #endif
+#ifdef Q_OS_WASM
+#include "lc_wasm_pdf_export.h"
+#endif
 #include "lc_plugininvoker.h"
 #include "lc_qtstatusbarmanager.h"
 #include "lc_quickinfowidget.h"
@@ -1409,10 +1412,17 @@ void QC_ApplicationWindow::slotFilePrint(bool printPDF) {
     RS_Graphic *graphic = w->getDocument()->getGraphic();
     if (graphic != nullptr) {
         showStatusMessage(tr("Printing..."));
-#ifndef LC_NO_PRINT
+#if !defined(LC_NO_PRINT) || defined(Q_OS_WASM)
         using namespace LC_Printing;
+#  ifdef Q_OS_WASM
+        // Wasm has no QPrinter/QPrintDialog (no PrintSupport); render the
+        // drawing to a QPdfWriter-backed QByteArray and trigger a browser
+        // download via QFileDialog::saveFileContent.
+        LC_Printing::WasmExportPDF(*w);
+#  else
         PrinterType type = printPDF ? PrinterType::PDF : PrinterType::Printer;
         LC_Printing::Print(*w, type);
+#  endif
 #endif
         showStatusMessage(tr("Printing complete"), 2000);
     }
