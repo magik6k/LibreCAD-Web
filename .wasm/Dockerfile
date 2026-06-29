@@ -14,13 +14,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pip install --break-system-packages aqtinstall
 
 # Host Qt (Linux gcc_64) provides moc/rcc/uic and serves as QT_HOST_PATH
-RUN aqt install-qt -O /opt/Qt linux desktop ${QT_VERSION} linux_gcc_64 -m qtsvg
+RUN aqt install-qt -O /opt/Qt linux desktop ${QT_VERSION} linux_gcc_64
 
 # Wasm Qt (single-threaded) provides target libraries for wasm32
 # Note: the wasm_singlethread package is Windows-host-built on the mirror,
 # but Qt cross-compilation uses QT_HOST_PATH for host tools (moc/rcc/uic),
 # so the build host of the wasm package does not affect CMake builds.
-RUN aqt install-qt -O /opt/Qt all_os wasm ${QT_VERSION} wasm_singlethread -m qtsvg
+RUN aqt install-qt -O /opt/Qt all_os wasm ${QT_VERSION} wasm_singlethread
 
 # Emscripten SDK pinned to Qt 6.8's required version
 RUN git clone https://github.com/emscripten-core/emsdk.git /opt/emsdk \
