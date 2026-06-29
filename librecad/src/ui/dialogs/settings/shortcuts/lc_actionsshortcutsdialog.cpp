@@ -25,6 +25,7 @@
 #include "lc_shortcutstreemodel.h"
 #include "lc_shortcuttreeitem.h"
 #include "ui_lc_actionsshortcutsdialog.h"
+#include "lc_asyncmessagebox.h"
 #include "lc_widgets_common.h"
 #include "rs_settings.h"
 
@@ -438,13 +439,15 @@ void LC_ActionsShortcutsDialog::accept()
 
 void LC_ActionsShortcutsDialog::reject()
 {
-  bool canClose = true;
   if (m_mappingTreeModel->isModified()){
-    canClose = QMessageBox::Yes == QMessageBox::question(this, "Confirmation",
-                                                         tr("Some mappings are modified.\nAre you sure you are going to discard changes?"),
-                                                         QMessageBox::Yes | QMessageBox::No);
-  }
-  if (canClose) {
+    lc::asyncQuestion(this, "Confirmation",
+        tr("Some mappings are modified.\nAre you sure you are going to discard changes?"),
+        [this](QMessageBox::StandardButton result) {
+            if (result == QMessageBox::Yes) {
+                LC_Dialog::reject();
+            }
+        });
+  } else {
     LC_Dialog::reject();
   }
 }

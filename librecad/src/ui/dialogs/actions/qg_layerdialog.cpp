@@ -28,6 +28,7 @@
 
 #include <QMessageBox>
 
+#include "lc_asyncmessagebox.h"
 #include "rs_layer.h"
 #include "rs_layerlist.h"
 
@@ -79,7 +80,7 @@ void QG_LayerDialog::validate() {
         (m_editLayer == false || m_layerName != leName->text())) {
         RS_Layer* l = m_layerList->find(leName->text());
         if (l) {
-            QMessageBox::information(parentWidget(),
+            lc::asyncInformation(parentWidget(),
                                      QMessageBox::tr("Layer Properties"),
                                      QMessageBox::tr("Layer with a name \"%1\" "
                                          "already exists. Please specify "

@@ -26,6 +26,7 @@
 #include <QMessageBox>
 #include "qg_blockdialog.h"
 
+#include "lc_asyncmessagebox.h"
 #include "rs_block.h"
 #include "rs_blocklist.h"
 #include "rs_debug.h"
@@ -73,7 +74,7 @@ void QG_BlockDialog::validate() {
         if (m_blockList && !m_blockList->find(name)) {
             accept();
         } else {
-            QMessageBox::warning( this, tr("Renaming Block"),
+            lc::asyncWarning( this, tr("Renaming Block"),
                                   tr("Could not name block. A block named \"%1\" "
                                      "already exists.").arg(leName->text()));
         }

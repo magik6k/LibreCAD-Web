@@ -35,6 +35,7 @@
 
 #include "lc_dlgiconssetup.h"
 #include "lc_inputtextdialog.h"
+#include "lc_asyncmessagebox.h"
 #include "lc_widgetfactory.h"
 #include "qc_applicationwindow.h"
 #include "rs_settings.h"
@@ -400,11 +401,13 @@ void LC_WidgetOptionsDialog::accept() {
     m_iconColorsOptions.save();
 
     if (m_iconColorsOptions.isIconOverridesChanged()) {
-        QMessageBox::warning(this, tr("Preferences"),
-                             tr("Icons overrides directory changed. Please restart the application to apply."));
+        lc::asyncWarning(this, tr("Preferences"),
+                             tr("Icons overrides directory changed. Please restart the application to apply."),
+                             QMessageBox::Ok,
+                             [this](QMessageBox::StandardButton) { LC_Dialog::accept(); });
+    } else {
+        LC_Dialog::accept();
     }
-
-    LC_Dialog::accept();
 }
 
 void LC_WidgetOptionsDialog::reject(){

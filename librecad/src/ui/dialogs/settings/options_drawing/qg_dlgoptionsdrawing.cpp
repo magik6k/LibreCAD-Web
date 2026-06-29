@@ -50,6 +50,7 @@
 #include "rs_filterdxfrw.h"
 #include "rs_font.h"
 #include "rs_math.h"
+#include "lc_asyncmessagebox.h"
 #include "rs_settings.h"
 #include "rs_units.h"
 #include "rs_vector.h"
@@ -413,19 +414,20 @@ void QG_DlgOptionsDrawing::onCustomVariableDelete([[maybe_unused]]bool checked) 
     int row = twCustomVars->currentRow();
     if (row >= 0) {
         QString propertyName = twCustomVars->item(row, 0)->text();
-        int response = QMessageBox::warning(
+        lc::asyncWarning(
                    this,
                    tr("Delete Custom Property"),
                    tr("Are you sure you'd like to delete property [%1]?").arg(propertyName),
-                   QMessageBox::Yes | QMessageBox::No, QMessageBox::No
-                   );
-
-        if (response != QMessageBox::Yes) {
-            return;
-        }
-        twCustomVars->removeRow(row);
-    }
-    if (twCustomVars->rowCount() == 0) {
+                   QMessageBox::Yes | QMessageBox::No,
+                   [this, row](QMessageBox::StandardButton response) {
+                       if (response == QMessageBox::Yes) {
+                           twCustomVars->removeRow(row);
+                           if (twCustomVars->rowCount() == 0) {
+                               pbCustomVarDelete->setEnabled(false);
+                           }
+                       }
+                   });
+    } else if (twCustomVars->rowCount() == 0) {
         pbCustomVarDelete->setEnabled(false);
     }
 }
@@ -436,18 +438,19 @@ void QG_DlgOptionsDrawing::onDimStyleDoubleClick() {
 
 void QG_DlgOptionsDrawing::reject() {
     if (m_hasImportantModificationsToAskOnCancel) {
-        int response = QMessageBox::warning(
+        lc::asyncWarning(
                    this,
                    tr("Drawing Options"),
                    tr("Settings were changed. Are you sure you'd like to skip saving changes (so they will not be saved)?"),
-                   QMessageBox::Yes | QMessageBox::No, QMessageBox::No
-                   );
-
-        if (response != QMessageBox::Yes) {
-            return;
-        }
+                   QMessageBox::Yes | QMessageBox::No,
+                   [this](QMessageBox::StandardButton response) {
+                       if (response == QMessageBox::Yes) {
+                           LC_Dialog::reject();
+                       }
+                   });
+    } else {
+        LC_Dialog::reject();
     }
-    LC_Dialog::reject();
 }
 
 LC_DimStyleTreeModel* QG_DlgOptionsDrawing::getDimStylesModel() {
@@ -677,46 +680,42 @@ void QG_DlgOptionsDrawing::onDimStyleRemove([[maybe_unused]]bool checked) {
         LC_DimStyleItem* item = model->getItemForIndex(selectedItemIndex);
         int itemsCount = model->itemsCount();
         if (itemsCount == 1) {
-            QMessageBox msgBox(QMessageBox::Critical,
-                              tr("Removing Dimension Style"),
-                              tr("Can't delete last dimension style. At least one should be present! "),
-                              QMessageBox::Ok);
+            lc::asyncCritical(this, tr("Removing Dimension Style"),
+                              tr("Can't delete last dimension style. At least one should be present! "));
             return;
         }
 
         if (item->usageCount() == 0) {
             QString styleName = item->dimStyle()->getName();
-            bool allowRemoval = false;
 
             if (item->childCount() > 0) {
                 bool hasUsedChildren = item->hasUsedChildren();
                 if (hasUsedChildren) {
-                    QMessageBox msgBox(QMessageBox::Critical,
-                              tr("Removing Dimension Style"),
-                              tr("Can't delete dimension style as it's children is used in drawing. Only unused style may be deleted."),
-                              QMessageBox::Ok);
-                    allowRemoval = false;
+                    lc::asyncCritical(this, tr("Removing Dimension Style"),
+                              tr("Can't delete dimension style as it's children is used in drawing. Only unused style may be deleted."));
                 }
                 else {
-                    QMessageBox msgBox(QMessageBox::Warning,
-                                       tr("Removing Dimension Style"),
-                                       tr("Are you sure you want to remove the dimension style \"%1\" together with child styles?").arg(styleName),
-                                       QMessageBox::Yes | QMessageBox::No);
-                    allowRemoval = msgBox.exec() == QMessageBox::Yes;
+                    lc::asyncQuestion(this, tr("Removing Dimension Style"),
+                        tr("Are you sure you want to remove the dimension style \"%1\" together with child styles?").arg(styleName),
+                        [this, model, item](QMessageBox::StandardButton result) {
+                            if (result == QMessageBox::Yes) {
+                                model->removeItem(item);
+                                expandStylesTree();
+                                m_hasImportantModificationsToAskOnCancel = true;
+                            }
+                        }, QMessageBox::Yes | QMessageBox::No);
                 }
             }
             else {
-                QMessageBox msgBox(QMessageBox::Warning,
-                                   tr("Removing Dimension Style"),
-                                   tr("Are you sure you want to remove the dimension style \"%1\"?").arg(styleName),
-                                   QMessageBox::Yes | QMessageBox::No);
-                allowRemoval = msgBox.exec() == QMessageBox::Yes;
-            }
-
-            if (allowRemoval) {
-                model->removeItem(item);
-                expandStylesTree();
-                m_hasImportantModificationsToAskOnCancel = true;
+                lc::asyncQuestion(this, tr("Removing Dimension Style"),
+                    tr("Are you sure you want to remove the dimension style \"%1\"?").arg(styleName),
+                    [this, model, item](QMessageBox::StandardButton result) {
+                        if (result == QMessageBox::Yes) {
+                            model->removeItem(item);
+                            expandStylesTree();
+                            m_hasImportantModificationsToAskOnCancel = true;
+                        }
+                    }, QMessageBox::Yes | QMessageBox::No);
             }
         }
     }
@@ -1597,7 +1596,7 @@ void QG_DlgOptionsDrawing::validate() {
     auto f = (RS2::LinearFormat) cbLengthFormat->currentIndex();
     if (f == RS2::Engineering || f == RS2::Architectural) {
         if (static_cast<RS2::Unit>(cbUnit->currentIndex()) != RS2::Inch) {
-            QMessageBox::warning(this, tr("Options"),
+            lc::asyncWarning(this, tr("Options"),
                                  tr("For the length formats 'Engineering' and 'Architectural', the "
                                     "unit must be set to Inch."));
             return;
@@ -1605,7 +1604,7 @@ void QG_DlgOptionsDrawing::validate() {
     }
     if (f == RS2::ArchitecturalMetric) {
         if (static_cast<RS2::Unit>(cbUnit->currentIndex()) != RS2::Meter) {
-            QMessageBox::warning(this, tr("Options"),
+            lc::asyncWarning(this, tr("Options"),
                                  tr("For the length format 'Architectural (metric)', the "
                                     "unit must be set to Meter."));
             return;

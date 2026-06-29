@@ -62,6 +62,7 @@
 #include "rs_layer.h"
 #include "rs_layerlist.h"
 #include "rs_patternlist.h"
+#include "lc_asyncmessagebox.h"
 #include "rs_settings.h"
 #include "rs_system.h"
 #include "rs_text.h"
@@ -94,7 +95,7 @@ QG_DialogFactory::~QG_DialogFactory() {
  * Shows a message dialog.
  */
 void QG_DialogFactory::requestWarningDialog(const QString& warning) {
-    QMessageBox::information(parent, QMessageBox::tr("Warning"),
+    lc::asyncInformation(parent, QMessageBox::tr("Warning"),
                              warning,
                              QMessageBox::Ok);
 }
@@ -185,6 +186,8 @@ RS_Layer* QG_DialogFactory::requestLayerRemovalDialog(RS_LayerList* layerList) {
 
     if (layer) {
         if (layer->getName()!="0") {
+#ifndef Q_OS_WASM
+            // TODO: Phase 4 - convert to async. Function return value depends on dialog result.
             QMessageBox msgBox(
                         QMessageBox::Warning,
                         QMessageBox::tr("Remove Layer"),
@@ -197,8 +200,14 @@ RS_Layer* QG_DialogFactory::requestLayerRemovalDialog(RS_LayerList* layerList) {
             else {
                 layer = nullptr;
             }
+#else
+            lc::asyncWarning(parent, QMessageBox::tr("Remove Layer"),
+                QMessageBox::tr("Layer \"%1\" and all entities on it will be removed.\nThis action can NOT be undone.").arg(layer->getName()),
+                QMessageBox::Ok | QMessageBox::Cancel);
+            layer = nullptr; // default to cancel on wasm until proper async conversion
+#endif
         } else {
-            QMessageBox::information(parent,
+            lc::asyncInformation(parent,
                                      QMessageBox::tr("Remove Layer"),
                                      QMessageBox::tr("Layer \"%1\" can never "
                                                      "be removed.")
@@ -258,7 +267,7 @@ QStringList QG_DialogFactory::requestSelectedLayersRemovalDialog(
     // still there're no layers, so return
     if (names.isEmpty()) {
         if (layer_0_selected) {
-            QMessageBox::information(
+            lc::asyncInformation(
                         parent,
                         QMessageBox::tr("Remove Layer"),
                         QMessageBox::tr("Layer \"0\" can never be removed."),
@@ -291,6 +300,8 @@ QStringList QG_DialogFactory::requestSelectedLayersRemovalDialog(
     };
     detail_lines << names;
 
+#ifndef Q_OS_WASM
+    // TODO: Phase 4 - convert to async. Function return value depends on dialog result.
     QMessageBox msgBox(
                 QMessageBox::Warning,
                 title,
@@ -305,6 +316,10 @@ QStringList QG_DialogFactory::requestSelectedLayersRemovalDialog(
     }
 
     return QStringList();
+#else
+    lc::asyncWarning(parent, title, text_lines.join("\n"), QMessageBox::Ok | QMessageBox::Cancel);
+    return QStringList(); // default to cancel on wasm until proper async conversion
+#endif
 }
 
 /**
@@ -450,6 +465,8 @@ RS_Block* QG_DialogFactory::requestBlockRemovalDialog(RS_BlockList* blockList) {
     block = blockList->getActive();
 
     if (block) {
+#ifndef Q_OS_WASM
+        // TODO: Phase 4 - convert to async. Function return value depends on dialog result.
         int remove =
                 QMessageBox::warning(parent,
                                      QMessageBox::tr("Remove Block"),
@@ -462,6 +479,12 @@ RS_Block* QG_DialogFactory::requestBlockRemovalDialog(RS_BlockList* blockList) {
         else {
             block = nullptr;
         }
+#else
+        lc::asyncWarning(parent, QMessageBox::tr("Remove Block"),
+            QMessageBox::tr("Block \"%1\" and all its entities will be removed.").arg(block->getName()),
+            QMessageBox::Ok | QMessageBox::Cancel);
+        block = nullptr; // default to cancel on wasm until proper async conversion
+#endif
     }
 
     return block;
@@ -523,6 +546,8 @@ QList<RS_Block*> QG_DialogFactory::requestSelectedBlocksRemovalDialog(
         detail_lines << block->getName();
     }
 
+#ifndef Q_OS_WASM
+    // TODO: Phase 4 - convert to async. Function return value depends on dialog result.
     QMessageBox msgBox(
                 QMessageBox::Warning,
                 title,
@@ -537,6 +562,10 @@ QList<RS_Block*> QG_DialogFactory::requestSelectedBlocksRemovalDialog(
     }
 
     return QList<RS_Block*>();
+#else
+    lc::asyncWarning(parent, title, text, QMessageBox::Ok | QMessageBox::Cancel);
+    return QList<RS_Block*>(); // default to cancel on wasm until proper async conversion
+#endif
 }
 
 

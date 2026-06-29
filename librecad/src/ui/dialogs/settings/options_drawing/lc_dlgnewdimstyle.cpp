@@ -27,6 +27,7 @@
 #include <QMessageBox>
 
 #include "lc_dimstyle.h"
+#include "lc_asyncmessagebox.h"
 #include "lc_dimstyleitem.h"
 #include "lc_dimstyleslistmodel.h"
 #include "ui_lc_dlgnewdimstyle.h"
@@ -139,11 +140,11 @@ QString LC_DlgNewDimStyle::getStyleName() const {
 void LC_DlgNewDimStyle::onAccept() {
     QString newName = getStyleName();
     if (newName.isEmpty()) {
-        QMessageBox::warning(this, tr("New Dimension Style"), tr("Empty name of style is not allowed."));
+        lc::asyncWarning(this, tr("New Dimension Style"), tr("Empty name of style is not allowed."));
         return;
     }
     if (m_dimItemsListModel->findByName(newName) != nullptr) {
-        QMessageBox::warning(this, tr("New Dimension Style"), tr("Provided name of dimension style (%1) is not unique! Please enter another one.").arg(newName));
+        lc::asyncWarning(this, tr("New Dimension Style"), tr("Provided name of dimension style (%1) is not unique! Please enter another one.").arg(newName));
         return;
     }
     LC_Dialog::accept();

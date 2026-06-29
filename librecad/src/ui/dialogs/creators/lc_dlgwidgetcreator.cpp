@@ -34,6 +34,7 @@
 #include "lc_creatorinvoker.h"
 #include "lc_dlgmenuassigner.h"
 #include "lc_dlgnewwidget.h"
+#include "lc_asyncmessagebox.h"
 #include "lc_menuactivator.h"
 #include "rs_settings.h"
 #include "ui_lc_dlgwidgetcreator.h"
@@ -200,23 +201,24 @@ void LC_DlgWidgetCreator::onUnAssignMenu([[maybe_unused]]bool checked) {
     QString menuName = ui->cbWidgetName->currentData().toString();
     LC_MenuActivator* activator = findMenuActivator(menuName);
     if (activator != nullptr) {
-        auto questionResult = QMessageBox::question(this, tr("Unassign menu"),
-                                                    tr(
-                                                        "Are you sure you'd like to unassign \"%1\" menu? Note: Just an invocation shortcut will be "
-                                                        "removed and menu will not be deleted.").arg(menuName),
-                                                    QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (QMessageBox::Yes == questionResult) {
-            LC_GROUP("Activators");
-            LC_REMOVE(activator->getShortcut());
-            LC_GROUP_END();
+        lc::asyncQuestion(this, tr("Unassign menu"),
+            tr(
+                "Are you sure you'd like to unassign \"%1\" menu? Note: Just an invocation shortcut will be "
+                "removed and menu will not be deleted.").arg(menuName),
+            [this, menuIndex, menuName, activator](QMessageBox::StandardButton result) {
+                if (result == QMessageBox::Yes) {
+                    LC_GROUP("Activators");
+                    LC_REMOVE(activator->getShortcut());
+                    LC_GROUP_END();
 
-            QString newDisplayName = createMenuItemDisplayName(menuName, nullptr);
-            ui->cbWidgetName->setItemText(menuIndex, newDisplayName);
-            removeMenuActivator(menuName);
+                    QString newDisplayName = createMenuItemDisplayName(menuName, nullptr);
+                    ui->cbWidgetName->setItemText(menuIndex, newDisplayName);
+                    removeMenuActivator(menuName);
 
-            ui->lblMenuShortcut->setText(tr("NOT ASSIGNED"));
-            ui->pbMenuUnassign->setEnabled(false);
-        }
+                    ui->lblMenuShortcut->setText(tr("NOT ASSIGNED"));
+                    ui->pbMenuUnassign->setEnabled(false);
+                }
+            }, QMessageBox::Yes | QMessageBox::No);
     }
 }
 
@@ -428,20 +430,21 @@ void LC_DlgWidgetCreator::destroyWidget() {
         widgetTypeName = tr("toolbar");
     }
 
-    if (QMessageBox::Yes == QMessageBox::question(this, tr("Remove %1").arg(widgetTypeName),
+    lc::asyncQuestion(this, tr("Remove %1").arg(widgetTypeName),
         tr("Are you sure you'd like to remove  %2\"%1\"?").arg(widgetName).arg(widgetTypeName),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No)) {
-
-        ui->cbWidgetName->removeItem(index);
-        QSettings settings;
-        settings.remove(QString("%1/%2").arg(getSettingsGroupName()).arg(widgetName));
-        if (m_forMenu) {
-            removeMenuActivator(widgetName);
-        }
-        emit widgetDestroyRequest(widgetName);
-        ui->alChosenActions->clear();
-    }
-    updateSaveAndDeleteButtons();
+        [this, index, widgetName](QMessageBox::StandardButton result) {
+            if (result == QMessageBox::Yes) {
+                ui->cbWidgetName->removeItem(index);
+                QSettings settings;
+                settings.remove(QString("%1/%2").arg(getSettingsGroupName()).arg(widgetName));
+                if (m_forMenu) {
+                    removeMenuActivator(widgetName);
+                }
+                emit widgetDestroyRequest(widgetName);
+                ui->alChosenActions->clear();
+            }
+            updateSaveAndDeleteButtons();
+        }, QMessageBox::Yes | QMessageBox::No);
 }
 
 QStringList LC_DlgWidgetCreator::getChosenActions() {

@@ -41,6 +41,7 @@
 #include "lc_layersexporter.h"
 #include "lc_layertreemodel.h"
 #include "rs_settings.h"
+#include "lc_asyncmessagebox.h"
 #include "lc_widgets_common.h"
 #include "rs_graphicview.h"
 #include "rs_layer.h"
@@ -1107,7 +1108,7 @@ void LC_LayerTreeWidget::doAddSecondaryLevelForSelectedItem(int layerType){
                 invokeLayerAddDialog(currentItem, layerType);
             }
             else{ // duplicate found
-                QMessageBox::information(parentWidget(),
+                lc::asyncInformation(parentWidget(),
                                          QMessageBox::tr("Add Layer"),
                                          QMessageBox::tr("Such child layer already exist for \n[%1].\n"
                                                          "Please specify a different name.")
@@ -1152,7 +1153,7 @@ void LC_LayerTreeWidget::addDimensionalLayerForActiveLayer(){
                         invokeLayerAddDialog(currentItem, newLayerType);
                     }
                     else{
-                        QMessageBox::information(parentWidget(),
+                        lc::asyncInformation(parentWidget(),
                                                  QMessageBox::tr("Add Layer"),
                                                  QMessageBox::tr("Such child layer already exist for \n[%1].\n")
                                                      .arg(currentItem->getName()),
@@ -1160,7 +1161,7 @@ void LC_LayerTreeWidget::addDimensionalLayerForActiveLayer(){
                     }
                 }
                 else{
-                    QMessageBox::information(parentWidget(),
+                    lc::asyncInformation(parentWidget(),
                                              QMessageBox::tr("Add Layer"),
                                              QMessageBox::tr("Dimensional layer may be added only for normal active layer.\n")
                                                  .arg(currentItem->getName()),
@@ -1248,13 +1249,18 @@ void LC_LayerTreeWidget::moveOrDuplicateSelectionToSelectedItemLayer(bool duplic
         LC_LayerTreeItem *layerItem = m_layerTreeModel->getItemForIndex(selectedItemIndex);
         if (!layerItem->isLocked()){
             if (!layerItem->isVirtual()){
-                bool resolvePens = QMessageBox::question(this, title,
-                                                         QMessageBox::tr("Replace \"By Layer\" value to source layers values?\n\n"
-                                                                         "If Yes - entities with \"By Layer\" pens will look on new layer exactly as on previous layers and "
-                                                                         "\"By Layer\" value will be replaced by resolved pens.\n\n"
-                                                                         "If No - \"By Layer\" values remains and so pen of target layer will define pen for such entities."),
-                                                         QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
-                doMoveSelectionToLayer(layerItem, duplicate, resolvePens);
+                lc::asyncQuestion(this, title,
+                    QMessageBox::tr("Replace \"By Layer\" value to source layers values?\n\n"
+                                    "If Yes - entities with \"By Layer\" pens will look on new layer exactly as on previous layers and "
+                                    "\"By Layer\" value will be replaced by resolved pens.\n\n"
+                                    "If No - \"By Layer\" values remains and so pen of target layer will define pen for such entities."),
+                    [this, layerItem, duplicate](QMessageBox::StandardButton result) {
+                        if (result == QMessageBox::Yes) {
+                            doMoveSelectionToLayer(layerItem, duplicate, true);
+                        } else {
+                            doMoveSelectionToLayer(layerItem, duplicate, false);
+                        }
+                    }, QMessageBox::Yes | QMessageBox::No);
             }
         }
     }
@@ -1725,7 +1731,7 @@ void LC_LayerTreeWidget::doRemoveLayerItems(QList<LC_LayerTreeItem *> &itemsToRe
     for (auto item: itemsToRemove) {
         if (!item->isVirtual()){
             if (item->isZero()){ // don't let removing zero layer
-                QMessageBox::information(this, QMessageBox::tr("Remove Layer"), QMessageBox::tr("Layer \"0\" can never be removed."), QMessageBox::Ok);
+                lc::asyncInformation(this, QMessageBox::tr("Remove Layer"), QMessageBox::tr("Layer \"0\" can never be removed."), QMessageBox::Ok);
             } else {
                 if (item->isLocked()){
                     // well, the original LayersWidget allows to remove locked layers...

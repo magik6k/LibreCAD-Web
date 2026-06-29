@@ -39,6 +39,7 @@
 #include "rs_graphicview.h"
 #include "rs_settings.h"
 #include "qc_applicationwindow.h"
+#include "lc_asyncmessagebox.h"
 #include "ui_lc_ucslistwidget.h"
 
 LC_UCSListWidget::LC_UCSListWidget(const QString& title, QWidget *parent)
@@ -313,22 +314,19 @@ void LC_UCSListWidget::previewExistingUCS(LC_UCS* ucs){
 }
 
 void LC_UCSListWidget::removeAllUCSs() {
-    bool remove = false;
     if (m_currentUCSList->count() > 1) {
-        int result = QMessageBox::question(this, tr("Delete All UCS"),
-                                           tr("Are you sure to delete ALL UCS?\n Warning: this action can NOT be undone!"),
-                                           QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        remove = result == QMessageBox::Yes;
-
-        if (remove){
-            m_currentUCSList->clear();
-            refresh();
-        }
+        lc::asyncQuestion(this, tr("Delete All UCS"),
+            tr("Are you sure to delete ALL UCS?\n Warning: this action can NOT be undone!"),
+            [this](QMessageBox::StandardButton result) {
+                if (result == QMessageBox::Yes) {
+                    m_currentUCSList->clear();
+                    refresh();
+                }
+            }, QMessageBox::Yes | QMessageBox::No);
     }
 }
 
 void LC_UCSListWidget::removeUCS() {
-    bool remove = false;
     QModelIndexList selectedIndexes = ui->tvTable->selectionModel()->selectedRows();
     qsizetype selectedSize = selectedIndexes.size();
     if (selectedSize > 0) {
@@ -340,15 +338,16 @@ void LC_UCSListWidget::removeUCS() {
                     if (selectedUCS->isUCS()) { // don't allow to delete wcs
                         if (m_options->askForDeletionConfirmation) {
                             QString viewName = selectedUCS->getName();
-                            int result = QMessageBox::question(this, tr("Delete UCS"),
-                                                               tr("Are you sure to delete UCS\n \"%1\"?\n Warning: this action can NOT be undone!").arg(
-                                                                   viewName),
-                                                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-                            remove = result == QMessageBox::Yes;
+                            lc::asyncQuestion(this, tr("Delete UCS"),
+                                tr("Are you sure to delete UCS\n \"%1\"?\n Warning: this action can NOT be undone!").arg(
+                                    viewName),
+                                [this, selectedUCS](QMessageBox::StandardButton result) {
+                                    if (result == QMessageBox::Yes) {
+                                        removeExistingUCS(selectedUCS);
+                                        refresh();
+                                    }
+                                }, QMessageBox::Yes | QMessageBox::No);
                         } else {
-                            remove = true;
-                        }
-                        if (remove) {
                             removeExistingUCS(selectedUCS);
                             refresh();
                         }
@@ -374,15 +373,16 @@ void LC_UCSListWidget::removeUCS() {
                     ucsName += "\n";
                     ucsName += v->getName();
                 }
-                int result = QMessageBox::question(this, tr("Delete UCSs"),
-                                                   tr("Are you sure to delete UCS %1?\nWarning: this action can NOT be undone!").arg(ucsName),
-                                                   QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-                if (result == QMessageBox::Yes){
-                    for (auto v: ucsToRemove){
-                        removeExistingUCS(v);
-                    }
-                    refresh();
-                }
+                lc::asyncQuestion(this, tr("Delete UCSs"),
+                    tr("Are you sure to delete UCS %1?\nWarning: this action can NOT be undone!").arg(ucsName),
+                    [this, ucsToRemove](QMessageBox::StandardButton result) {
+                        if (result == QMessageBox::Yes){
+                            for (auto v: ucsToRemove){
+                                removeExistingUCS(v);
+                            }
+                            refresh();
+                        }
+                    }, QMessageBox::Yes | QMessageBox::No);
             }
             else{
                 for (auto v: ucsToRemove){
@@ -440,9 +440,8 @@ void LC_UCSListWidget::renameExistingUCS(LC_UCS *selectedUCS) {
                     renameExistingUCS(text, selectedUCS);
                     tryRename = false;
                 } else if (existingView != selectedUCS) {
-                    QMessageBox::warning(this, tr("Rename UCS"),
+                    lc::asyncWarning(this, tr("Rename UCS"),
                                          tr("UCS with provided name already exists, select another one"),
-                                         QMessageBox::Close,
                                          QMessageBox::Close);
                 }
             }

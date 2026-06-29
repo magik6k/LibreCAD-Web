@@ -29,6 +29,7 @@
 
 #include "lc_documentsstorage.h"
 #include "lc_layerexportoptions.h"
+#include "lc_asyncmessagebox.h"
 #include "lc_layersexporter.h"
 #include "rs_graphic.h"
 #include "rs_settings.h"
@@ -177,6 +178,8 @@ bool LC_ExportLayersService::selectExportFile(LC_LayersExportOptions& options, L
 
             /* Confirm if the user wants to overwrite an existing file. */
             if (QFileInfo::exists(fileInfo.filePath)) {
+#ifndef Q_OS_WASM
+                // TODO: Phase 4 - convert to async. This call is inside a while(true) loop with QFileDialog::exec().
                 int replaceFileResponse = QMessageBox::warning(
                     QApplication::activeWindow(),
                     tr("Export Layers"),
@@ -186,6 +189,14 @@ bool LC_ExportLayersService::selectExportFile(LC_LayersExportOptions& options, L
 
                 if (replaceFileResponse != QMessageBox::Yes)
                     continue;
+#else
+                lc::asyncWarning(
+                    QApplication::activeWindow(),
+                    tr("Export Layers"),
+                    QObject::tr(R"(File "%1" already exists. Do you want to replace it?)").arg(fileInfo.fileName),
+                    QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+                // proceed on wasm until proper async conversion
+#endif
             }
 
             exportOptionsWidget->fillLayerExportOptions(&options);

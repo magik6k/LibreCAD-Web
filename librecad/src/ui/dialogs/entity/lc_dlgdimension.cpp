@@ -34,6 +34,7 @@
 #include "lc_inputtextdialog.h"
 #include "rs_dimension.h"
 #include "rs_dimlinear.h"
+#include "lc_asyncmessagebox.h"
 #include "rs_graphic.h"
 #include "rs_settings.h"
 #include "ui_lc_dlgdimension.h"
@@ -407,7 +408,12 @@ void LC_DlgDimension::onDimStyleOverrideSave([[maybe_unused]]bool val) {
                     auto foundStyle = model->findByName(nameCandidate);
                     styleNameNotUnique = foundStyle != nullptr;
                     if (styleNameNotUnique) {
+#ifndef Q_OS_WASM
+                        // TODO: Phase 4 - convert to async. This call is inside a do/while loop with LC_InputTextDialog::getText.
                         QMessageBox::critical ( this, tr("Saving Style Override"), tr("Style with such name already exists, please enter another unique one.") );
+#else
+                        lc::asyncCritical(this, tr("Saving Style Override"), tr("Style with such name already exists, please enter another unique one."));
+#endif
                     }
                 }
                 else {

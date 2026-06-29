@@ -37,6 +37,7 @@
 #include "qg_dlgoptionsgeneral.h"
 #include "qg_exitdialog.h"
 #include "qg_filedialog.h"
+#include "lc_asyncmessagebox.h"
 #include "rs_settings.h"
 #include "rs_system.h"
 #include "textfileviewer.h"
@@ -87,7 +88,7 @@ void LC_AppWindowDialogsInvoker::showLicenseWindow() const {
         dlg.exec();  
     } else {
         QString errorMsg = tr("The following files could not be loaded:\n") + missingFiles.join("\n");
-        QMessageBox::warning(&dlg, tr("Error"), errorMsg);
+        lc::asyncWarning(&dlg, tr("Error"), errorMsg);
     }
 }
 

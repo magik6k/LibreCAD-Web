@@ -28,6 +28,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 
+#include "lc_asyncmessagebox.h"
 #include "lc_dialog.h"
 #include "lc_peninforegistry.h"
 #include "lc_penpaletteoptions.h"
@@ -214,7 +215,7 @@ void LC_PenPaletteOptionsDialog::validate(){
  * @param name
  */
 void LC_PenPaletteOptionsDialog::showInvalidColorMessage(const QString &name){
-    QMessageBox::warning(this, QMessageBox::tr("Error"),
+    lc::asyncWarning(this, QMessageBox::tr("Error"),
                          QMessageBox::tr("Invalid value provided for %1 color.\n"
                              "Please specify a different value.")
                          .arg(QMessageBox::tr(name.toStdString().c_str())),

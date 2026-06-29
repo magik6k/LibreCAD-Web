@@ -1030,6 +1030,8 @@ set(SHARED_SOURCES
     librecad/src/lib/gui/grid/lc_orthogonalgrid.h
     librecad/src/lib/gui/grid/rs_grid.cpp
     librecad/src/lib/gui/grid/rs_grid.h
+    librecad/src/lib/gui/lc_asyncmessagebox.cpp
+    librecad/src/lib/gui/lc_asyncmessagebox.h
     librecad/src/lib/gui/lc_coordinates_mapper.cpp
     librecad/src/lib/gui/lc_coordinates_mapper.h
     librecad/src/lib/gui/lc_coordinates_parser.cpp

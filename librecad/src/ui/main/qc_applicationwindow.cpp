@@ -97,6 +97,7 @@
 #include "rs_actionlibraryinsert.h"
 #include "rs_actionprintpreview.h"
 #include "rs_debug.h"
+#include "lc_asyncmessagebox.h"
 #include "rs_settings.h"
 #include "rs_units.h"
 #include "twostackedlabels.h"
@@ -891,7 +892,7 @@ void QC_ApplicationWindow::slotFileNewFromTemplate() {
         // error
         QString msg = tr("Cannot open the file\n%1\nPlease check the permissions.").arg(fileName);
         m_commandWidget->appendHistory(msg);
-        QMessageBox::information(this, QMessageBox::tr("Warning"),msg, QMessageBox::Ok);
+        lc::asyncInformation(this, QMessageBox::tr("Warning"),msg, QMessageBox::Ok);
         //file opening failed, clean up QC_MDIWindow and QMdiSubWindow
         if (w != nullptr) {
             slotFilePrintPreview(false); // fixme - sand  why it's there?
@@ -1075,7 +1076,7 @@ void QC_ApplicationWindow::openFile(const QString &fileName, RS2::FormatType typ
     } else {
         QString msg = tr("Cannot open the file\n%1\nPlease check its existence and permissions.").arg(fileName);
         m_commandWidget->appendHistory(msg);
-        QMessageBox::information(this, QMessageBox::tr("Warning"), msg, QMessageBox::Ok);
+        lc::asyncInformation(this, QMessageBox::tr("Warning"), msg, QMessageBox::Ok);
     }
     if (!success) {
         // error
@@ -1214,7 +1215,7 @@ void QC_ApplicationWindow::autoSaveCurrentDrawing() {
                             autosaveFileName.toLatin1().data());
             // error
             m_autosaveTimer->stop();
-            QMessageBox::information(this, QMessageBox::tr("Warning"),
+            lc::asyncInformation(this, QMessageBox::tr("Warning"),
                                      tr("Cannot auto-save the file\n%1\nPlease check the permissions.\n"
                                         "Auto-save disabled.").arg(autosaveFileName),QMessageBox::Ok);
             showStatusMessage(tr("Auto-saving failed"), 2000);

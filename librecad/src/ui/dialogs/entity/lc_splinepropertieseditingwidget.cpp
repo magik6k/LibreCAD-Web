@@ -26,6 +26,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <QSignalBlocker>
 #include <QTableWidgetItem>
 
+#include "lc_asyncmessagebox.h"
 #include "lc_splinepropertieseditingwidget.h"
 #include "rs_spline.h"
 #include "ui_lc_splinepropertieseditingwidget.h"
@@ -120,7 +121,7 @@ void LC_SplinePropertiesEditingWidget::onClosedToggled(bool checked) {
             m_entity->update();
             updateUI();
         } catch (const std::exception& e) {
-            QMessageBox::warning(this, "Error", e.what());
+            lc::asyncWarning(this, "Error", e.what());
         }
     }
 }
@@ -132,7 +133,7 @@ void LC_SplinePropertiesEditingWidget::onDegreeIndexChanged(int index) {
             m_entity->update();
             updateUI();
         } catch (const std::invalid_argument& e) {
-            QMessageBox::warning(this, "Error", e.what());
+            lc::asyncWarning(this, "Error", e.what());
             ui->cbDegree->setCurrentIndex(m_entity->getDegree() - 1);
         }
     }
@@ -158,7 +159,7 @@ void LC_SplinePropertiesEditingWidget::onControlPointChanged(QTableWidgetItem *i
         } else if (col == 3) {
             item->setText(QString::number(m_entity->getWeight(row)));
         }
-        QMessageBox::warning(this, "Invalid Input", "Please enter a valid number.");
+        lc::asyncWarning(this, "Invalid Input", "Please enter a valid number.");
         return;
     }
 
@@ -183,7 +184,7 @@ void LC_SplinePropertiesEditingWidget::onControlPointChanged(QTableWidgetItem *i
             }
             m_entity->setKnotVector(new_knots);
             m_entity->update();
-            QMessageBox::information(this, "Knot Vector Adjusted", "Knot vector size mismatch detected. Regenerated uniform knot vector.");
+            lc::asyncInformation(this, "Knot Vector Adjusted", "Knot vector size mismatch detected. Regenerated uniform knot vector.");
         }
     } catch (const std::exception& e) {
         if (col == 1) {
@@ -193,7 +194,7 @@ void LC_SplinePropertiesEditingWidget::onControlPointChanged(QTableWidgetItem *i
         } else if (col == 3) {
             item->setText(QString::number(m_entity->getWeight(row)));
         }
-        QMessageBox::warning(this, "Error", e.what());
+        lc::asyncWarning(this, "Error", e.what());
     }
 }
 
@@ -212,7 +213,7 @@ void LC_SplinePropertiesEditingWidget::onKnotChanged(QTableWidgetItem *item) {
     double val = item->text().toDouble(&ok);
     if (!ok) {
         item->setText(QString::number(m_entity->getKnotVector()[row]));
-        QMessageBox::warning(this, "Invalid Input", "Please enter a valid number.");
+        lc::asyncWarning(this, "Invalid Input", "Please enter a valid number.");
         return;
     }
 
@@ -233,11 +234,11 @@ void LC_SplinePropertiesEditingWidget::onKnotChanged(QTableWidgetItem *item) {
             m_entity->update();
         } else {
             item->setText(QString::number(m_entity->getKnotVector()[row]));
-            QMessageBox::warning(this, "Invalid Knot", "Knot vector must be non-decreasing");
+            lc::asyncWarning(this, "Invalid Knot", "Knot vector must be non-decreasing");
         }
     } catch (const std::invalid_argument& e) {
         item->setText(QString::number(m_entity->getKnotVector()[row]));
-        QMessageBox::warning(this, "Invalid Knot", e.what());
+        lc::asyncWarning(this, "Invalid Knot", e.what());
     }
 }
 
@@ -268,7 +269,7 @@ void LC_SplinePropertiesEditingWidget::onAddControlPoint() {
         }
         updateUI();
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, "Error", e.what());
+        lc::asyncWarning(this, "Error", e.what());
     }
 }
 
@@ -302,7 +303,7 @@ void LC_SplinePropertiesEditingWidget::onAddControlPointBefore() {
         }
         updateUI();
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, "Error", e.what());
+        lc::asyncWarning(this, "Error", e.what());
     }
 }
 
@@ -335,7 +336,7 @@ void LC_SplinePropertiesEditingWidget::onAddControlPointAfter() {
         }
         updateUI();
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, "Error", e.what());
+        lc::asyncWarning(this, "Error", e.what());
     }
 }
 
@@ -348,7 +349,7 @@ void LC_SplinePropertiesEditingWidget::onRemoveControlPoint() {
         return;
 
     if (m_entity->getNumberOfControlPoints() <= (m_entity->isClosed() ? 3 : static_cast<size_t>(m_entity->getDegree()) + 1)) {
-        QMessageBox::warning(this, "Cannot Remove", "Cannot remove control point: minimum number required.");
+        lc::asyncWarning(this, "Cannot Remove", "Cannot remove control point: minimum number required.");
         return;
     }
 
@@ -372,7 +373,7 @@ void LC_SplinePropertiesEditingWidget::onRemoveControlPoint() {
         }
         updateUI();
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, "Error", e.what());
+        lc::asyncWarning(this, "Error", e.what());
     }
 }
 

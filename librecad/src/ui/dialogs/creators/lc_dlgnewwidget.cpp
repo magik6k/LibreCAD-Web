@@ -25,6 +25,7 @@
 
 #include <QMessageBox>
 
+#include "lc_asyncmessagebox.h"
 #include "ui_lc_dlgnewwidget.h"
 
 LC_DlgNewWidget::LC_DlgNewWidget(QWidget *parent, bool forMenu, QStringList* existingWidgetsList)
@@ -64,10 +65,10 @@ void LC_DlgNewWidget::accept() {
     QString name = ui->leWidgetName->text().trimmed();
     name = name.replace("/", "-");
     if (name.isEmpty()) {
-        QMessageBox::critical(this, tr("Error"), tr("Please enter a name."));
+        lc::asyncCritical(this, tr("Error"), tr("Please enter a name."));
     }
     else if (m_existingWidgetsList->contains(name)) {
-            QMessageBox::critical(this, tr("Error"), tr("Name is not unique. Please enter unique name."));
+            lc::asyncCritical(this, tr("Error"), tr("Name is not unique. Please enter unique name."));
     }
     else {
         LC_Dialog::accept();

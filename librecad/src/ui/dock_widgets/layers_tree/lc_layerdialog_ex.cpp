@@ -27,6 +27,7 @@
 #include "lc_layerdialog_ex.h"
 #include "lc_layertreeitem.h"
 #include "lc_layertreemodel.h"
+#include "lc_asyncmessagebox.h"
 #include "lc_layertreemodel_options.h"
 #include "rs_layer.h"
 #include "rs_layerlist.h"
@@ -218,7 +219,7 @@ void LC_LayerDialogEx::layerTypeChanged() const {
 void LC_LayerDialogEx::validate() {
     QString layerName = leName->text();
     if (layerName.trimmed().isEmpty()){
-        QMessageBox::information(parentWidget(),
+        lc::asyncInformation(parentWidget(),
                                  QMessageBox::tr("Layer Properties"),
                                  QMessageBox::tr("Layer empty name is not allowed."),
                                  QMessageBox::Ok);
@@ -285,7 +286,7 @@ bool LC_LayerDialogEx::checkForDuplicatedNames(const QStringList &newLayerNamesL
         // here we check against layer list and not against model, since some filtering may be applied
         RS_Layer* existingLayer = m_layerList->find(candidateLayerName);
         if (existingLayer != nullptr){
-            QMessageBox::information(parentWidget(),
+            lc::asyncInformation(parentWidget(),
                                      QMessageBox::tr("Layer Properties"),
                                      QMessageBox::tr("Attempt to create layer with duplicating name. Duplicated layer name is \n[%1].\n"
                                                      "Please specify a different name.")

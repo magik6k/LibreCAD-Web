@@ -36,6 +36,7 @@
 #include "qc_applicationwindow.h"
 #include "qc_mdiwindow.h"
 #include "rs_graphic.h"
+#include "lc_asyncmessagebox.h"
 #include "rs_graphicview.h"
 #include "rs_settings.h"
 #include "ui_lc_namedviewslistwidget.h"
@@ -243,16 +244,14 @@ void LC_NamedViewsListWidget::invokeView() {
 
 void LC_NamedViewsListWidget::removeAllViews() {
     if (m_currentViewList->count() > 0) {
-        bool remove = false;
-        int result = QMessageBox::question(this, tr("Delete View"),
-                                           tr("Are you sure to delete ALL views?\n Warning: this action can NOT be undone!"),
-                                           QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        remove = result == QMessageBox::Yes;
-
-        if (remove){
-            m_currentViewList->clear();
-            refresh();
-        }
+        lc::asyncQuestion(this, tr("Delete View"),
+            tr("Are you sure to delete ALL views?\n Warning: this action can NOT be undone!"),
+            [this](QMessageBox::StandardButton result) {
+                if (result == QMessageBox::Yes) {
+                    m_currentViewList->clear();
+                    refresh();
+                }
+            }, QMessageBox::Yes | QMessageBox::No);
     }
 }
 
@@ -265,18 +264,18 @@ void LC_NamedViewsListWidget::removeView() {
             if (selectedIndex.isValid()) {
                 LC_View *selectedView = m_viewsModel->getItemForIndex(selectedIndex);
                 if (selectedView != nullptr) {
-                    bool remove = false;
                     if (m_options->askForDeletionConfirmation) {
                         QString viewName = selectedView->getName();
-                        int result = QMessageBox::question(this, tr("Delete View"),
-                                                           tr("Are you sure to delete view\n \"%1\"?\n Warning: this action can NOT be undone!").arg(viewName),
-                                                           QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-                        remove = result == QMessageBox::Yes;
+                        lc::asyncQuestion(this, tr("Delete View"),
+                            tr("Are you sure to delete view\n \"%1\"?\n Warning: this action can NOT be undone!").arg(viewName),
+                            [this, selectedView](QMessageBox::StandardButton result) {
+                                if (result == QMessageBox::Yes) {
+                                    removeExistingView(selectedView);
+                                    refresh();
+                                }
+                            }, QMessageBox::Yes | QMessageBox::No);
                     }
                     else{
-                        remove = true;
-                    }
-                    if (remove) {
                         removeExistingView(selectedView);
                         refresh();
                     }
@@ -299,13 +298,15 @@ void LC_NamedViewsListWidget::removeView() {
                     viewsName += "\n";
                     viewsName += v->getName();
                 }
-                int result = QMessageBox::question(this, tr("Delete Views"), tr("Are you sure to delete views %1?\nWarning: this action can NOT be undone!").arg(viewsName), QMessageBox::Yes|QMessageBox::No, QMessageBox::No);
-                if (result == QMessageBox::Yes){
-                    for (auto v: viewsToRemove){
-                        removeExistingView(v);
-                    }
-                    refresh();
-                }
+                lc::asyncQuestion(this, tr("Delete Views"), tr("Are you sure to delete views %1?\nWarning: this action can NOT be undone!").arg(viewsName),
+                    [this, viewsToRemove](QMessageBox::StandardButton result) {
+                        if (result == QMessageBox::Yes){
+                            for (auto v: viewsToRemove){
+                                removeExistingView(v);
+                            }
+                            refresh();
+                        }
+                    }, QMessageBox::Yes|QMessageBox::No);
             }
             else{
                 for (auto v: viewsToRemove){
@@ -335,7 +336,7 @@ void LC_NamedViewsListWidget::addNewView() {
         if (ok) {
             text = text.trimmed();
             if (text.isEmpty()) {
-                QMessageBox::warning(this, tr("View Creation"), tr("Empty name of View is not allowed"), QMessageBox::Close, QMessageBox::Close);
+                lc::asyncWarning(this, tr("View Creation"), tr("Empty name of View is not allowed"), QMessageBox::Close);
             } else {
                 LC_View *existingView = m_currentViewList->find(text);
                 if (existingView == nullptr) {
@@ -346,7 +347,7 @@ void LC_NamedViewsListWidget::addNewView() {
                         updateExistingView(existingView);
                         tryCreate = false;
                     } else {
-                        QMessageBox::warning(this, tr("View Creation"), tr("View with provided name already exists"), QMessageBox::Close, QMessageBox::Close);
+                        lc::asyncWarning(this, tr("View Creation"), tr("View with provided name already exists"), QMessageBox::Close);
                     }
                 }
             }
@@ -368,15 +369,14 @@ void LC_NamedViewsListWidget::renameExistingView(LC_View *selectedView) {
         if (ok) {
             text = text.trimmed();
             if (text.isEmpty()) {
-                QMessageBox::warning(this, tr("View Rename"), tr("Empty name of View is not allowed"), QMessageBox::Close, QMessageBox::Close);
+                lc::asyncWarning(this, tr("View Rename"), tr("Empty name of View is not allowed"), QMessageBox::Close);
             } else {
                 LC_View *existingView = m_currentViewList->find(text);
                 if (existingView == nullptr) {
                     renameExistingView(text, selectedView);
                     tryRename = false;
                 } else if (existingView != selectedView) {
-                    QMessageBox::warning(this, tr("View Rename"), tr("View with provided name already exists, select another one"), QMessageBox::Close,
-                                         QMessageBox::Close);
+                    lc::asyncWarning(this, tr("View Rename"), tr("View with provided name already exists, select another one"), QMessageBox::Close);
                 }
             }
         }
@@ -592,8 +592,7 @@ void LC_NamedViewsListWidget::selectView(const LC_View *view) const {
 void LC_NamedViewsListWidget::restoreView(LC_View *view) {
    if (view->isForPaperView()){
        // fixme - sand - support of navigation to view in paperspace!!!
-       QMessageBox::warning(this, tr("Restore View"), tr("Paper space view is not fully supported yet."), QMessageBox::Close,
-                            QMessageBox::Close);
+       lc::asyncWarning(this, tr("Restore View"), tr("Paper space view is not fully supported yet."), QMessageBox::Close);
       /* todo - add support for navigation to view in paper space. So far it early to add support without proper support of paper space.
        * if (graphicView->isPrintPreview()){
            panZoomGraphicView(center, size); //  paper/scale should be proper positionted.

@@ -42,6 +42,7 @@
 #include "rs_entity.h"
 #include "rs_graphic.h"
 #include "rs_graphicview.h"
+#include "lc_asyncmessagebox.h"
 #include "rs_layer.h"
 #include "rs_modification.h"
 #include "rs_settings.h"
@@ -401,7 +402,7 @@ void LC_PenPaletteWidget::invokeOptionsDialog(bool focusOnFile){
                 // change pens data and so save attempt will be performed to new file...
                 // potentially, it is possible just to save new file in settings and use current file util restart
                 // yet this is also quite a messy way... So let's ask for restart.
-                QMessageBox::warning( this, tr("Pen palette"),
+                lc::asyncWarning( this, tr("Pen palette"),
                                       tr("Location of pens file is changed, please restart the application so new pens file will be used.\n\n"
                                          "Please note that if you'll save pen via editor without restart, current pens from palette will be saved "
                                          "in the new file and therefore existing content of it will be overridden."));

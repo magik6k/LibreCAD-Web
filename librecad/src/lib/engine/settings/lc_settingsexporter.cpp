@@ -29,6 +29,7 @@
 #include <QMessageBox>
 #include <QSettings>
 
+#include "lc_asyncmessagebox.h"
 #include "lc_filenameselectionservice.h"
 #include "rs_settings.h"
 #include "rs_system.h"
@@ -70,7 +71,7 @@ bool LC_SettingsExporter::exportSettings(QWidget* parent){
     QJsonDocument doc(objSettings);
     QFile jsonFile{fileName};
     if (!jsonFile.open(QFile::WriteOnly)) {
-        QMessageBox::critical(parent, tr("Settings Export"), tr("Can't open provided file for writing - check that provided location is writable. Preferences were not exported."));
+        lc::asyncCritical(parent, tr("Settings Export"), tr("Can't open provided file for writing - check that provided location is writable. Preferences were not exported."));
         return false;
     }
     jsonFile.write(doc.toJson());
@@ -78,7 +79,7 @@ bool LC_SettingsExporter::exportSettings(QWidget* parent){
     LC_GROUP_GUARD("Export"); {
         LC_SET("ExportSettingsDir", QFileInfo(jsonFile).absolutePath());
     }
-    QMessageBox::information(parent, tr("Settings Export"), tr("Application preferences were exported."));
+    lc::asyncInformation(parent, tr("Settings Export"), tr("Application preferences were exported."));
     return true;
 }
 
@@ -88,22 +89,22 @@ bool LC_SettingsExporter::importSettings(QWidget *parent) {
         return false;
     QFile jsonFile = QFile(fileName);
     if (!jsonFile.open(QFile::ReadOnly)) {
-        QMessageBox::critical(parent, tr("Settings Import Error"), tr("Can't open provided file for reading. Preferences were not imported."));
+        lc::asyncCritical(parent, tr("Settings Import Error"), tr("Can't open provided file for reading. Preferences were not imported."));
         return false;
     }
     QJsonParseError parseError;
     auto doc = QJsonDocument::fromJson(jsonFile.readAll(), &parseError);
     if (parseError.error != QJsonParseError::NoError) {
-        QMessageBox::critical(parent, tr("Settings Import Error"), tr("Unexpected error during preferences parsing. Message:") + parseError.errorString());
+        lc::asyncCritical(parent, tr("Settings Import Error"), tr("Unexpected error during preferences parsing. Message:") + parseError.errorString());
         return false;
     }
     if (!doc.isObject() || doc.object().value(G_KEY_FILE_TYPE).toString() != G_SETTINGS_FILE_TYPE) {
-        QMessageBox::critical(parent, tr("Settings Import Error"), tr("Unexpected format of file, it does not contains LibreCAD preferences."));
+        lc::asyncCritical(parent, tr("Settings Import Error"), tr("Unexpected format of file, it does not contains LibreCAD preferences."));
         return false;
     }
     const QJsonObject& groups = doc.object().value("groups").toObject();
     if (groups.empty()) {
-        QMessageBox::information(parent, tr("Settings Import"), tr("No settings groups to import."));
+        lc::asyncInformation(parent, tr("Settings Import"), tr("No settings groups to import."));
         return false;
     }
     for(const QString& groupName: groups.keys()) {
@@ -118,6 +119,6 @@ bool LC_SettingsExporter::importSettings(QWidget *parent) {
         }
     }
 
-    QMessageBox::information(parent, tr("Settings Import"), tr("Application preferences were imported."));
+    lc::asyncInformation(parent, tr("Settings Import"), tr("Application preferences were imported."));
     return true;
 }
