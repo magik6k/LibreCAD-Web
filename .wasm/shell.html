@@ -219,11 +219,15 @@ function showApp() {
 }
 </script>
 
-<script src="qtloader.js"></script>
+<!-- librecad.js defines window.librecad_entry (MODULARIZE factory).
+     Must load before qtloader.js, which defines qtLoad(). -->
 <script src="librecad.js"></script>
+<script src="qtloader.js"></script>
 <script>
+// qtLoad() returns a Promise; call it after both scripts have loaded.
 qtLoad({
-    // Emscripten Module hooks — capture stdout/stderr and progress
+    // Emscripten Module hooks — capture stdout/stderr and progress.
+    // These are forwarded to the MODULARIZE entry function as Module config.
     print: function(text) {
         appendLog('stdout', text);
     },
@@ -244,9 +248,17 @@ qtLoad({
             setProgress(100);
         }
     },
+    onRuntimeInitialized: function() {
+        appendLog('sys', 'WASM runtime initialized');
+        setStatus('Initializing engine…');
+    },
+    onAbort: function(text) {
+        appendLog('stderr', 'ABORT: ' + (text || '(no message)'));
+    },
 
     // Qt-specific config
     qt: {
+        entryFunction: window.librecad_entry,
         containerElements: [qtContainer],
         onLoaded: function() {
             appendLog('sys', 'onLoaded — Qt application ready');
@@ -267,26 +279,15 @@ qtLoad({
                 ? 'Application crashed. Reload to restart.'
                 : 'Application exited. Reload to restart.';
             // Auto-open console so the user can see what happened
-            var panel = splashConsole;
-            var btn = document.getElementById('console-toggle');
-            if (!panel.classList.contains('open')) toggleConsole();
+            if (!splashConsole.classList.contains('open')) toggleConsole();
         }
     }
+}).catch(function(e) {
+    appendLog('stderr', 'qtLoad failed: ' + (e && e.message ? e.message : e));
+    appendLog('stderr', (e && e.stack ? e.stack : ''));
+    statusEl.textContent = 'Failed to load. Check log.';
+    if (!splashConsole.classList.contains('open')) toggleConsole();
 });
-
-// If Module becomes available, hook onRuntimeInitialized for status
-if (typeof Module !== 'undefined') {
-    var origInit = Module.onRuntimeInitialized;
-    Module.onRuntimeInitialized = function() {
-        appendLog('sys', 'WASM runtime initialized');
-        setStatus('Initializing engine…');
-        if (origInit) origInit();
-    };
-    // Hook onAbort to surface crashes in the console
-    Module.onAbort = function(text) {
-        appendLog('stderr', 'ABORT: ' + (text || '(no message)'));
-    };
-}
 
 // Expose toggle functions globally for onclick attributes
 window.toggleConsole = toggleConsole;
