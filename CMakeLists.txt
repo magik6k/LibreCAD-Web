@@ -1713,6 +1713,16 @@ if(EMSCRIPTEN)
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/patterns@/librecad/support/patterns"
         "SHELL:--pre-js ${CMAKE_SOURCE_DIR}/.wasm/prejs.js"
     )
+    # Debug/profiling build: preserve function names in wasm for readable
+    # stack traces in browser DevTools. Enable with -DLC_WASM_DEBUG=ON.
+    if(LC_WASM_DEBUG)
+        target_compile_options(librecad_lib PRIVATE -g2)
+        target_link_options(librecad PRIVATE
+            "-sPROFILING_FUNCS=1"
+            "-sEXPORTED_RUNTIME_METHODS=stackTrace,ccall,cwrap"
+        )
+        message(STATUS "WASM debug build: function names preserved for stack traces")
+    endif()
     # Custom HTML shell — overrides Qt's default wasm shell with a splash
     # screen + progress bar and pulls in our logo. Qt's wasm CMake does not
     # honour QT_WASM_HTML_HEADER across all 6.8.x point releases, so we
