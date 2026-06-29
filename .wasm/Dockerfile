@@ -34,7 +34,9 @@ ENV QT_WASM_PATH=/opt/Qt/${QT_VERSION}/wasm_singlethread
 ENV PATH=/opt/emsdk:/opt/emsdk/upstream/emscripten:${PATH}
 
 # Boost headers (header-only deps used by the core engine)
+# Isolated symlink avoids host /usr/include conflicting with Emscripten sysroot
 RUN apt-get update && apt-get install -y --no-install-recommends libboost-dev \
+    && mkdir -p /opt/boost/include && ln -s /usr/include/boost /opt/boost/include/boost \
     && rm -rf /var/lib/apt/lists/*
 
 COPY entrypoint.sh /entrypoint.sh
