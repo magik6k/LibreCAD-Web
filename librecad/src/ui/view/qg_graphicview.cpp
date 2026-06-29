@@ -1153,6 +1153,7 @@ void QG_GraphicView::adjustOffsetControls(){
     }
 
     if (getContainer()==nullptr || m_hScrollBar==nullptr || m_vScrollBar==nullptr) {
+        m_inAdjustOffsetControls = false;
         return;
     }
     LC_LOG<<__func__<<"(): begin";
