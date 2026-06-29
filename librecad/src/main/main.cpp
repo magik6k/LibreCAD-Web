@@ -350,6 +350,7 @@ int main(int argc, char** argv) {
     bool allowOptions=true;
     QList<int> argClean;
 
+#ifndef Q_OS_WASM
     for (int i=0; i<argc; i++)   {
         QString argstr(argv[i]);
         if(allowOptions&&QString::compare("--", argstr)==0){
@@ -399,8 +400,17 @@ int main(int argc, char** argv) {
         }
     }
     initSystem(argv, app);
+#else
+    // On wasm there are no CLI args; argv[0] is unreliable, so initialise
+    // the system with a safe default program dir instead of resolving it
+    // from argv[0] (which may be "/" or empty).
+    RS_SYSTEM->init(app.applicationName(), app.applicationVersion(), XSTR(QC_APPDIR), "/");
+#endif
+#ifndef Q_OS_WASM
     showFirstLoadSetupDialog(first_load);
+#endif
 
+#ifndef Q_OS_WASM
     std::unique_ptr<QSplashScreen> splash;
     bool show_splash = LC_GET_ONE_BOOL("Startup","ShowSplash", true);
 
@@ -410,6 +420,9 @@ int main(int argc, char** argv) {
         app.processEvents();
         RS_DEBUG->print("main: splashscreen: OK");
     }
+#else
+    std::unique_ptr<QSplashScreen> splash; // no splash screen on wasm
+#endif
 
     initFontList();
     initPatternList();
@@ -429,6 +442,7 @@ int main(int argc, char** argv) {
 
     RS_DEBUG->print("main: show main window");
 
+#ifndef Q_OS_WASM
     QSettings settings; // fixme - direct invocation of settings
     settings.beginGroup("Defaults");
 #ifdef __APPLE__
@@ -458,10 +472,15 @@ int main(int argc, char** argv) {
     const bool useQtFileDialog = settings.value("UseQtFileOpenDialog").toBool();
     settings.endGroup();
 
-    // Honor that choice for EVERY file dialog -- including the static
+    // Honor that choice for EVERY file dialog-- including the static
     // QFileDialog::getOpenFileName/getSaveFileName convenience calls, which
     // cannot take a per-dialog option. Affects dialogs created after this point.
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, useQtFileDialog);
+#else
+    // On wasm native file dialogs are not available; always use Qt-drawn dialogs.
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
+#endif
+
 
     bool maximize = LC_GET_ONE_BOOL("Startup","Maximize", false);
 
@@ -486,20 +505,30 @@ int main(int argc, char** argv) {
     }
 
     // Set LC_NUMERIC so that entering numeric values uses . as the decimal separator
+#ifndef Q_OS_WASM
     setlocale(LC_NUMERIC, "C");
+#endif
 
     // parse command line arguments that might not need a launched program:
     // fixme - sand - add support of skipping of loading via cmdline flag
+#ifndef Q_OS_WASM
     QStringList fileList = handleArgs(argc, argv, argClean);
     loadFilesOnStartup(splash.get(), appWin, app, fileList);
+#else
+    // On wasm, no files to load from CLI
+    QStringList fileList;
+#endif
 
     appWin.initCompleted();
 
+#ifndef Q_OS_WASM
     if (splash != nullptr) {
         splash->finish(&appWin);
         splash.release();
     }
+#endif
 
+#ifndef Q_OS_WASM
     LC_GROUP("Startup");
     {
         // fixme - sand - files - add support of command line flag to suppress version check (may be useful for automation)!
@@ -513,6 +542,11 @@ int main(int argc, char** argv) {
         }
     }
     LC_GROUP_END();
+#else
+    LC_GROUP("Startup");
+    { if (first_load){ LC_SET("FirstLoad", false); } }
+    LC_GROUP_END();
+#endif
 
     return execApplication(app);
 #    endif

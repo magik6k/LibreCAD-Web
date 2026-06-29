@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake ninja-build python3 python3-pip \
         git curl ca-certificates libxkbcommon0 zlib1g-dev \
         libgl1-mesa-dev libfontconfig1 libdbus-1-3 libfreetype6-dev \
-        pkg-config xz-utils \
+        pkg-config xz-utils libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --break-system-packages aqtinstall
