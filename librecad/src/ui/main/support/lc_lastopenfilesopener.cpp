@@ -61,7 +61,9 @@ void LC_LastOpenFilesOpener::openLastOpenFiles(QStringList &fileList,  QSplashSc
                 if (splash != nullptr) {
                     auto message = QObject::tr("Loading File %1..").arg(QDir::toNativeSeparators(it));
                     splash->showMessage(message,Qt::AlignRight | Qt::AlignBottom, Qt::black);
+#ifndef Q_OS_WASM
                     qApp->processEvents();
+#endif
                 }
                 m_appWindow->openFile(it);
                 files_loaded = true;

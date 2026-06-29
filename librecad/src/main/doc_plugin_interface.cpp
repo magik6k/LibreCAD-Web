@@ -1213,12 +1213,14 @@ bool Doc_plugin_interface::getPoint(QPointF *point, const QString& message,
         gView->killAllActions();
         gView->setCurrentAction(a);
         if (base) a->setBasepoint(base);
+#ifndef Q_OS_WASM
         QEventLoop ev;
         while (!a->isCompleted()) {
             ev.processEvents ();
             if (!gView->hasAction())
                 break;
         }
+#endif
         if (a->isCompleted() && !a->wasCanceled())
         {
             a->getPoint(point);
@@ -1237,6 +1239,7 @@ Plug_Entity *Doc_plugin_interface::getEnt(const QString& message){
             a->setMessage(message);
         gView->killAllActions();
         gView->setCurrentAction(a);
+#ifndef Q_OS_WASM
         QEventLoop ev;
         while (!a->isCompleted())
         {
@@ -1244,6 +1247,7 @@ Plug_Entity *Doc_plugin_interface::getEnt(const QString& message){
             if (!gView->hasAction())
                 break;
         }
+#endif
     }
     auto *e = reinterpret_cast<Plug_Entity*>(a->getSelected(this));
     gView->killAllActions();
@@ -1273,12 +1277,14 @@ bool  Doc_plugin_interface::performSelect(RS2::EntityType typeToSelect, const QS
   }
   inner->init(0);
   a->init(0);
+#ifndef Q_OS_WASM
   QEventLoop ev;
   while (!a->isCompleted()) {
     ev.processEvents();
     if (!gView->hasAction())
       break;
   }
+#endif
   bool completed = a->isCompleted();
   gView->killAllActions();  // Always cleanup
   if (completed) {

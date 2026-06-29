@@ -447,7 +447,9 @@ void LC_WidgetOptionsDialog::applyIconColors(){
     }
     appWindow->update();
     appWindow->repaint();
+#ifndef Q_OS_WASM
     QApplication::processEvents();
+#endif
 }
 
 void LC_WidgetOptionsDialog::chooseStyleSheet(){

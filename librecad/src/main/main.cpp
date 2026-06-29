@@ -202,7 +202,9 @@ void loadIconsStylingOptions() {
 
 int execApplication(LC_Application& app) {
     RS_DEBUG->print("main: entering Qt event loop");
+#ifndef Q_OS_WASM
     QCoreApplication::processEvents();
+#endif
 
     int return_code = app.exec();
 

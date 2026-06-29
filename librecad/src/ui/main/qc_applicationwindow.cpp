@@ -834,7 +834,9 @@ bool QC_ApplicationWindow::newDrawingFromTemplate(const QString &fileName, QC_MD
     QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
     showStatusMessage(tr("Creating new file..."));
     w = createNewDrawingWindow(nullptr, "");
+#ifndef Q_OS_WASM
     qApp->processEvents(QEventLoop::AllEvents, 1000);
+#endif
 
     bool noFile = fileName.isEmpty();
     if (noFile) {
@@ -1005,7 +1007,9 @@ void QC_ApplicationWindow::slotEditActiveBlock(){
         QC_MDIWindow* w = createNewDrawingWindow(activeBlock, activeBlock->getName());
         setupWidgetsByWindow(w);
         parent->addChildWindow(w);
+#ifndef Q_OS_WASM
         qApp->processEvents(QEventLoop::AllEvents, 1000);
+#endif
         // the parent needs a pointer to the block window and vice versa
         updateCoordinateWidgetFormat();
         doActivate(w);
@@ -1113,7 +1117,9 @@ void QC_ApplicationWindow::openFile(const QString &fileName, RS2::FormatType typ
 
     // Create new document window:
     auto w = createNewDrawingWindow(nullptr, fileName);
+#ifndef Q_OS_WASM
     qApp->processEvents(QEventLoop::AllEvents, 1000);
+#endif
 
     // open the file in the new view:
     bool success = false;
@@ -1373,7 +1379,9 @@ bool QC_ApplicationWindow::doCloseAllFiles(){
             }
             doArrangeWindows(RS2::CurrentMode);
         }
+#ifndef Q_OS_WASM
         qApp->processEvents(QEventLoop::AllEvents, 1000);
+#endif
     }
     return false;
 }
