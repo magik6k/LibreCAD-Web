@@ -50,7 +50,7 @@ RUN source /opt/emsdk/emsdk_env.sh \
         -platform wasm-emscripten \
         -prefix /opt/Qt/${QT_VERSION}/wasm_jspi \
         -device-option QT_EMSCRIPTEN_ASYNCIFY=2 \
-        -no-make examples \
+        -nomake examples \
         -nomake tests \
         -release \
     && cmake --build . --parallel $(nproc) \
