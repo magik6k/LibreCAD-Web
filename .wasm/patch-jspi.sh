@@ -31,16 +31,20 @@ if old_import in code:
 else:
     print("WARNING: Could not find Suspending import pattern to narrow")
 
-# Fix 2: Add __wasm_call_ctors to the promisified export pattern.
+# Fix 2: Promisify ALL exports, not just main/__main_argc_argv.
+# In JSPI mode, any export that can transitively reach a Suspending import
+# (qt_asyncify_suspend_js) must be wrapped with WebAssembly.promising().
+# Since Qt's event loop dispatches through many exports, promisify all.
+#
 # The original pattern is /^(main|__main_argc_argv)$/
-# Replace with /^(main|__main_argc_argv|__wasm_call_ctors)$/
+# Replace with /^.*$/ to match all exports.
 
 old_export = "main|__main_argc_argv)"
-new_export = "main|__main_argc_argv|__wasm_call_ctors)"
+new_export = "[\\s\\S]*)"  # matches any export name
 
 if old_export in code:
     code = code.replace(old_export, new_export)
-    print("Patched: added __wasm_call_ctors to promisified export pattern")
+    print("Patched: promisified ALL exports (was: only main/__main_argc_argv)")
 else:
     print("WARNING: Could not find export pattern to extend")
 
