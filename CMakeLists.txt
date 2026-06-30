@@ -1710,6 +1710,11 @@ if(EMSCRIPTEN)
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/fonts@/librecad/support/fonts"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/patterns@/librecad/support/patterns"
         "SHELL:--pre-js ${CMAKE_SOURCE_DIR}/.wasm/prejs.js"
+        # JSPI (JavaScript Promise Integration) enables synchronous calls
+        # (QDialog::exec, QMenu::exec, QEventLoop::exec) to yield to the
+        # browser event loop natively. W3C phase 4, Chrome 137+, Firefox 139+.
+        # Qt's ASYNCIFY_IMPORTS are already set unconditionally by Qt6::Platform.
+        "-sJSPI"
     )
     # Wasm's default stack (Qt sets 5MB on the Qt6::Platform INTERFACE
     # imported target) is too small for Qt's event dispatch + widget
