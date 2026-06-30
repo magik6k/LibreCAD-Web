@@ -41,7 +41,6 @@
 #include "lc_layersexporter.h"
 #include "lc_layertreemodel.h"
 #include "rs_settings.h"
-#include "lc_asyncmessagebox.h"
 #include "lc_widgets_common.h"
 #include "rs_graphicview.h"
 #include "rs_layer.h"
@@ -754,9 +753,7 @@ void LC_LayerTreeWidget::onCustomContextMenu(const QPoint &point){
         addActionFunc("layer_export_visible", tr("Export &Visible Layer(s)"),  &LC_LayerTreeWidget::exportVisibleLayers);
         contextMenu->addSeparator();
         addActionFunc("close_all", tr("&Find And Remove Empty Layers"), &LC_LayerTreeWidget::removeEmptyLayers);
-#ifndef Q_OS_WASM
         contextMenu->exec(QCursor::pos());
-#endif
         delete contextMenu;
     }
 //     e->accept();
@@ -959,7 +956,8 @@ void LC_LayerTreeWidget::removeEmptyLayers(){
         if (emptyLayerIsFiltered){ // not too good to remove something not visible, so let the user one more chance to check
             QString title(QMessageBox::tr("Remove empty layers"));
             QString text = QMessageBox::tr("Layer(s) without entities found, yet they are filtered and not visible.\n\nClear filtering mask and repeat.");
-            lc::asyncInformation(this, title, text, QMessageBox::Ok);
+            QMessageBox msgBox(QMessageBox::Information, title, text, QMessageBox::Ok);
+            msgBox.exec();
         }
         else{// do actual removal
             doRemoveLayerItems(itemsToRemove);
@@ -969,7 +967,8 @@ void LC_LayerTreeWidget::removeEmptyLayers(){
         QString title(QMessageBox::tr("Remove empty layers"));
         QString text = QMessageBox::tr("No layers without entities found, nothing to remove.");
 
-        lc::asyncInformation(this, title, text, QMessageBox::Ok);
+        QMessageBox msgBox(QMessageBox::Information, title, text, QMessageBox::Ok);
+        msgBox.exec();
     }
 }
 
@@ -1108,7 +1107,7 @@ void LC_LayerTreeWidget::doAddSecondaryLevelForSelectedItem(int layerType){
                 invokeLayerAddDialog(currentItem, layerType);
             }
             else{ // duplicate found
-                lc::asyncInformation(parentWidget(),
+                QMessageBox::information(parentWidget(),
                                          QMessageBox::tr("Add Layer"),
                                          QMessageBox::tr("Such child layer already exist for \n[%1].\n"
                                                          "Please specify a different name.")
@@ -1153,7 +1152,7 @@ void LC_LayerTreeWidget::addDimensionalLayerForActiveLayer(){
                         invokeLayerAddDialog(currentItem, newLayerType);
                     }
                     else{
-                        lc::asyncInformation(parentWidget(),
+                        QMessageBox::information(parentWidget(),
                                                  QMessageBox::tr("Add Layer"),
                                                  QMessageBox::tr("Such child layer already exist for \n[%1].\n")
                                                      .arg(currentItem->getName()),
@@ -1161,7 +1160,7 @@ void LC_LayerTreeWidget::addDimensionalLayerForActiveLayer(){
                     }
                 }
                 else{
-                    lc::asyncInformation(parentWidget(),
+                    QMessageBox::information(parentWidget(),
                                              QMessageBox::tr("Add Layer"),
                                              QMessageBox::tr("Dimensional layer may be added only for normal active layer.\n")
                                                  .arg(currentItem->getName()),
@@ -1249,18 +1248,13 @@ void LC_LayerTreeWidget::moveOrDuplicateSelectionToSelectedItemLayer(bool duplic
         LC_LayerTreeItem *layerItem = m_layerTreeModel->getItemForIndex(selectedItemIndex);
         if (!layerItem->isLocked()){
             if (!layerItem->isVirtual()){
-                lc::asyncQuestion(this, title,
-                    QMessageBox::tr("Replace \"By Layer\" value to source layers values?\n\n"
-                                    "If Yes - entities with \"By Layer\" pens will look on new layer exactly as on previous layers and "
-                                    "\"By Layer\" value will be replaced by resolved pens.\n\n"
-                                    "If No - \"By Layer\" values remains and so pen of target layer will define pen for such entities."),
-                    [this, layerItem, duplicate](QMessageBox::StandardButton result) {
-                        if (result == QMessageBox::Yes) {
-                            doMoveSelectionToLayer(layerItem, duplicate, true);
-                        } else {
-                            doMoveSelectionToLayer(layerItem, duplicate, false);
-                        }
-                    }, QMessageBox::Yes | QMessageBox::No);
+                bool resolvePens = QMessageBox::question(this, title,
+                                                         QMessageBox::tr("Replace \"By Layer\" value to source layers values?\n\n"
+                                                                         "If Yes - entities with \"By Layer\" pens will look on new layer exactly as on previous layers and "
+                                                                         "\"By Layer\" value will be replaced by resolved pens.\n\n"
+                                                                         "If No - \"By Layer\" values remains and so pen of target layer will define pen for such entities."),
+                                                         QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
+                doMoveSelectionToLayer(layerItem, duplicate, resolvePens);
             }
         }
     }
@@ -1731,7 +1725,7 @@ void LC_LayerTreeWidget::doRemoveLayerItems(QList<LC_LayerTreeItem *> &itemsToRe
     for (auto item: itemsToRemove) {
         if (!item->isVirtual()){
             if (item->isZero()){ // don't let removing zero layer
-                lc::asyncInformation(this, QMessageBox::tr("Remove Layer"), QMessageBox::tr("Layer \"0\" can never be removed."), QMessageBox::Ok);
+                QMessageBox::information(this, QMessageBox::tr("Remove Layer"), QMessageBox::tr("Layer \"0\" can never be removed."), QMessageBox::Ok);
             } else {
                 if (item->isLocked()){
                     // well, the original LayersWidget allows to remove locked layers...
@@ -1788,13 +1782,8 @@ int LC_LayerTreeWidget::invokeLayersRemovalDialog(QStringList &layerNames){
     QMessageBox msgBox(QMessageBox::Warning, title, text_lines.join("\n"), QMessageBox::Ok | QMessageBox::Cancel);
     msgBox.setDetailedText(detail_lines.join("\n"));
 
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async. Return value used by caller.
     int result = msgBox.exec();
     return result;
-#else
-    return QMessageBox::Cancel;
-#endif
 }
 /**
  * Executes layer generic layer edit dialog. If dialog accepted, applies editing results
@@ -1821,12 +1810,7 @@ void LC_LayerTreeWidget::invokeLayerEditOrRenameDialog(LC_LayerTreeItem *pItem, 
     dlg.setParentPath(path);
     dlg.setLayer(layer);
 
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
-#else
-    int dialogResult = 0;
-#endif
     if (dialogResult == QDialog::Accepted){
       QString newName = dlg.getLayerName();
       if (edit){ // do editing for layer
@@ -1906,12 +1890,7 @@ void LC_LayerTreeWidget::invokeLayerAddDialog(LC_LayerTreeItem *parentItem, int 
     tmpLayer->setPen(penCopy);
     dlg.setLayer(tmpLayer);
 
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
-#else
-    int dialogResult = 0;
-#endif
     if (dialogResult == QDialog::Accepted){
       QString layerName = dlg.getLayerName();
       int editedLayerType = dlg.getEditedLayerType();
@@ -1937,12 +1916,7 @@ void LC_LayerTreeWidget::invokeLayerAddDialog(LC_LayerTreeItem *parentItem, int 
 void LC_LayerTreeWidget::invokeSettingsDialog(){
     LC_LayerTreeModelOptions* options = m_layerTreeModel->getOptions();
     LC_LayerTreeOptionsDialog dlg = LC_LayerTreeOptionsDialog(this, options);
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     int dialogResult = dlg.exec();
-#else
-    int dialogResult = 0;
-#endif
     if (dialogResult == QDialog::Accepted){
         options->save();
         update();

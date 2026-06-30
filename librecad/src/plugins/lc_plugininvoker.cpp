@@ -33,7 +33,6 @@
 #include "qc_applicationwindow.h"
 #include "qc_mdiwindow.h"
 #include "qc_plugininterface.h"
-#include "lc_asyncmessagebox.h"
 #include "qg_graphicview.h"
 #include "rs_debug.h"
 #include "rs_system.h"
@@ -111,7 +110,7 @@ void LC_PluginInvoker::loadPlugins(){
                     }
                 }
             } else {
-                lc::asyncInformation(m_appWindow, "Info", pluginLoader.errorString());
+                QMessageBox::information(m_appWindow, "Info", pluginLoader.errorString());
                 RS_DEBUG->print("QC_ApplicationWindow::loadPlugin: %s", pluginLoader.errorString().toLatin1().data());
             }
         }

@@ -34,7 +34,6 @@
 #include "lc_dimstyleslistmodel.h"
 #include "lc_filenameselectionservice.h"
 
-#include "lc_asyncmessagebox.h"
 #include "rs_settings.h"
 #include "lc_dimstyleitem.h"
 
@@ -105,7 +104,7 @@ bool LC_DimStylesExporter::exportStyles(QWidget* parent, const QList<LC_DimStyle
     QJsonDocument doc(objExport);
     QFile jsonFile{fileName};
     if (!jsonFile.open(QFile::WriteOnly)) {
-        lc::asyncCritical(parent, tr("Dimension Styles Export Error"),
+        QMessageBox::critical(parent, tr("Dimension Styles Export Error"),
             tr("Can't open provided file for writing - check that provided location is writable. Dimension styles were not exported."));
         return false;
     }
@@ -115,7 +114,7 @@ bool LC_DimStylesExporter::exportStyles(QWidget* parent, const QList<LC_DimStyle
         LC_SET("ExportSettingsDir", QFileInfo(jsonFile).absolutePath());
     }
 
-    lc::asyncInformation(parent, tr("Dimension Styles Export"), tr("Dimensions Styles were exported."));
+    QMessageBox::information(parent, tr("Dimension Styles Export"), tr("Dimensions Styles were exported."));
     return true;
 }
 
@@ -127,23 +126,23 @@ bool LC_DimStylesExporter::importStyles(QWidget* parent, QList<LC_DimStyle*>& st
     QFile jsonFile = QFile(fileName);
     auto errorDialogCaption = tr("Dimension Styles Import Error");
     if (!jsonFile.open(QFile::ReadOnly)) {
-        lc::asyncCritical(parent, errorDialogCaption, tr("Can't open provided file for reading. Dimension styles were not imported."));
+        QMessageBox::critical(parent, errorDialogCaption, tr("Can't open provided file for reading. Dimension styles were not imported."));
         return false;
     }
     QJsonParseError parseError;
     auto doc = QJsonDocument::fromJson(jsonFile.readAll(), &parseError);
     if (parseError.error != QJsonParseError::NoError) {
-        lc::asyncCritical(parent, errorDialogCaption, tr("Unexpected error during dimension styles parsing. Message:") + parseError.errorString());
+        QMessageBox::critical(parent, errorDialogCaption, tr("Unexpected error during dimension styles parsing. Message:") + parseError.errorString());
         return false;
     }
     if (!doc.isObject() || doc.object().value(G_KEY_FILE_TYPE).toString() != G_DIMSTYLES_FILE_TYPE) {
-        lc::asyncCritical(parent, errorDialogCaption, tr("Unexpected format of file, it does not contains LibreCAD dimension styles."));
+        QMessageBox::critical(parent, errorDialogCaption, tr("Unexpected format of file, it does not contains LibreCAD dimension styles."));
         return false;
     }
 
     const QJsonArray& styles = doc.object().value("styles").toArray();
     if (styles.empty()) {
-        lc::asyncInformation(parent, tr("Dimension Styles Import"), tr("No dimension styles to import."));
+        QMessageBox::information(parent, tr("Dimension Styles Import"), tr("No dimension styles to import."));
         return false;
     }
 
@@ -175,7 +174,7 @@ bool LC_DimStylesExporter::importStyles(QWidget* parent, QList<LC_DimStyle*>& st
         delete varDict;
     }
 
-    lc::asyncInformation(parent, tr("Dimension Styles Import"), tr("Dimension styles were imported."));
+    QMessageBox::information(parent, tr("Dimension Styles Import"), tr("Dimension styles were imported."));
     return true;
 }
 

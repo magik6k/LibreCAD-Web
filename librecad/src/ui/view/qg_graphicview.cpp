@@ -554,12 +554,10 @@ bool QG_GraphicView::invokeContextMenuForMouseEvent(QMouseEvent* e) {
                 action->trigger();
                 result = true;
             }
-#ifndef Q_OS_WASM
             else {
                 contextMenu->exec(mapToGlobal(e->pos()));
                 result = true;
             }
-#endif
         }
         delete contextMenu;
     }

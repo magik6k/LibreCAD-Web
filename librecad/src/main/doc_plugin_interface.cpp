@@ -1213,14 +1213,12 @@ bool Doc_plugin_interface::getPoint(QPointF *point, const QString& message,
         gView->killAllActions();
         gView->setCurrentAction(a);
         if (base) a->setBasepoint(base);
-#ifndef Q_OS_WASM
         QEventLoop ev;
         while (!a->isCompleted()) {
             ev.processEvents ();
             if (!gView->hasAction())
                 break;
         }
-#endif
         if (a->isCompleted() && !a->wasCanceled())
         {
             a->getPoint(point);
@@ -1239,7 +1237,6 @@ Plug_Entity *Doc_plugin_interface::getEnt(const QString& message){
             a->setMessage(message);
         gView->killAllActions();
         gView->setCurrentAction(a);
-#ifndef Q_OS_WASM
         QEventLoop ev;
         while (!a->isCompleted())
         {
@@ -1247,7 +1244,6 @@ Plug_Entity *Doc_plugin_interface::getEnt(const QString& message){
             if (!gView->hasAction())
                 break;
         }
-#endif
     }
     auto *e = reinterpret_cast<Plug_Entity*>(a->getSelected(this));
     gView->killAllActions();
@@ -1277,14 +1273,12 @@ bool  Doc_plugin_interface::performSelect(RS2::EntityType typeToSelect, const QS
   }
   inner->init(0);
   a->init(0);
-#ifndef Q_OS_WASM
   QEventLoop ev;
   while (!a->isCompleted()) {
     ev.processEvents();
     if (!gView->hasAction())
       break;
   }
-#endif
   bool completed = a->isCompleted();
   gView->killAllActions();  // Always cleanup
   if (completed) {
@@ -1375,15 +1369,11 @@ bool Doc_plugin_interface::getInt(int *num, const QString& message, const QStrin
     else
         tit = title;
 
-#ifndef Q_OS_WASM
     int data = QInputDialog::getInt(main_window, tit, msg, 0, -2147483647, 2147483647, 1, &ok);
 
     if (ok)
         *num = data;
     return ok;
-#else
-    return false;
-#endif
 }
 bool Doc_plugin_interface::getReal(qreal *num, const QString& message, const QString& title){
     bool ok;
@@ -1397,14 +1387,10 @@ bool Doc_plugin_interface::getReal(qreal *num, const QString& message, const QSt
     else
         tit = title;
 
-#ifndef Q_OS_WASM
     double data = QInputDialog::getDouble(main_window, tit, msg, 0, -2147483647, 2147483647, 4, &ok);
     if (ok )
         *num = data;
     return ok;
-#else
-    return false;
-#endif
 }
 bool Doc_plugin_interface::getString(QString *txt, const QString& message, const QString& title){
     bool ok;
@@ -1418,7 +1404,6 @@ bool Doc_plugin_interface::getString(QString *txt, const QString& message, const
     else
         tit = title;
 
-#ifndef Q_OS_WASM
     QString text = QInputDialog::getText(main_window, tit,msg, QLineEdit::Normal,
                                          QString(), &ok);
     if (ok && !text.isEmpty()) {
@@ -1426,9 +1411,6 @@ bool Doc_plugin_interface::getString(QString *txt, const QString& message, const
         txt->append(text);
     }
     return ok;
-#else
-    return false;
-#endif
 }
 
 QString Doc_plugin_interface::realToStr(const qreal num, const int units, const int prec){

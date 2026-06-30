@@ -29,9 +29,6 @@
 #define RS_DIALOGFACTORYINTERFACE_H
 #include "rs_block.h"
 
-#include <QByteArray>
-#include <functional>
-
 class QWidget;
 class QG_CommandWidget;
 class QG_CoordinateWidget;
@@ -99,11 +96,11 @@ public:
      * created. The method must create the new layer but not add
      * it to the layer list. The latter is up to the caller.
      *
-     * The implementation invokes the callback with a pointer
-     * to the newly created layer or nullptr if the user cancels.
+     * @return The implementation is expected to return a pointer
+     *         to the newly created layer or NULL if the user
+     *         cancels the dialog.
      */
-    virtual void requestNewLayerDialog([[maybe_unused]]RS_LayerList* layerList = nullptr,
-                                        [[maybe_unused]]std::function<void(RS_Layer*)> done = nullptr) {};
+    virtual RS_Layer* requestNewLayerDialog([[maybe_unused]]RS_LayerList* layerList = nullptr) {return nullptr;};
 
     /**
      * This virtual method must be overwritten and must provide
@@ -134,11 +131,11 @@ public:
      * a dialog to edit the layers attributes. The method must
      * not actually edit the layer. This is up to the caller.
      *
-     * The implementation invokes the callback with a pointer
-     * to the modified layer or nullptr if the user cancels.
+     * @return The implementation is expected to return a pointer
+     *         to the modified layer or NULL if the user
+     *         cancels the dialog.
      */
-    virtual void requestEditLayerDialog([[maybe_unused]]RS_LayerList* layerList = nullptr,
-                                        [[maybe_unused]]std::function<void(RS_Layer*)> done = nullptr) {};
+    virtual RS_Layer* requestEditLayerDialog([[maybe_unused]]RS_LayerList* layerList = nullptr) { return nullptr;};
 
     /**
      * This virtual method must be overwritten and must provide
@@ -149,11 +146,11 @@ public:
     * @param block Pointer to the newly created block with default
     *              attributes.
      *
-     * The implementation invokes the callback with the block data
-     * (empty name if cancelled).
+     * @return The implementation is expected to return a pointer
+     *         to the newly created block or NULL if the user
+     *         cancels the dialog.
      */
-    virtual void requestNewBlockDialog([[maybe_unused]]RS_BlockList* blockList,
-                                       [[maybe_unused]]std::function<void(const RS_BlockData&)> done = nullptr) {};
+    virtual RS_BlockData requestNewBlockDialog([[maybe_unused]]RS_BlockList* blockList) { return RS_BlockData();};
 
     /**
      * This virtual method must be overwritten and must provide
@@ -184,11 +181,11 @@ public:
      * a dialog that allows to change blocks attributes of the
      * currently active block.
      *
-     * The implementation invokes the callback with the block data
-     * (empty name if cancelled).
+     * @return The implementation is expected to return a pointer
+     *         to the block which was changed or NULL if the user
+     *         cancels the dialog.
      */
-    virtual void requestBlockAttributesDialog([[maybe_unused]]RS_BlockList* blockList,
-                                              [[maybe_unused]]std::function<void(const RS_BlockData&)> done = nullptr) {};
+    virtual RS_BlockData requestBlockAttributesDialog([[maybe_unused]]RS_BlockList* blockList) { return RS_BlockData();};
 
 
     virtual void closeEditBlockWindow([[maybe_unused]]RS_Block* block) {};
@@ -243,9 +240,7 @@ public:
      * @param data Attribute data which can be directly changed
      *             by the presented widget.
      */
-    virtual void requestAttributesDialog([[maybe_unused]]RS_AttributesData& data,
-                                         [[maybe_unused]]RS_LayerList& layerList,
-                                         [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestAttributesDialog([[maybe_unused]]RS_AttributesData& data,[[maybe_unused]]RS_LayerList& layerList) {return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -254,8 +249,7 @@ public:
      * @param data Move data which can be directly changed
      *             by the presented widget.
      */
-    virtual void requestMoveDialog([[maybe_unused]]RS_MoveData& data,
-                                   [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestMoveDialog([[maybe_unused]]RS_MoveData& data) {return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -264,8 +258,7 @@ public:
      * @param data Rotation data which can be directly changed
      *             by the presented widget.
      */
-    virtual void requestRotateDialog([[maybe_unused]]RS_RotateData& data,
-                                     [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestRotateDialog([[maybe_unused]]RS_RotateData& data) { return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -274,8 +267,7 @@ public:
      * @param data Scaling data which can be directly changed
      *             by the presented widget.
      */
-    virtual void requestScaleDialog([[maybe_unused]]RS_ScaleData& data,
-                                    [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestScaleDialog([[maybe_unused]]RS_ScaleData& data) {return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -284,8 +276,7 @@ public:
      * @param data Mirror data which can be directly changed
      *             by the presented widget.
      */
-    virtual void requestMirrorDialog([[maybe_unused]]RS_MirrorData& data,
-                                     [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestMirrorDialog([[maybe_unused]]RS_MirrorData& data) { return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -294,8 +285,7 @@ public:
      * @param data Move/rotate data which can be directly changed
      *             by the presented widget.
      */
-    virtual void requestMoveRotateDialog([[maybe_unused]]RS_MoveRotateData& data,
-                                        [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestMoveRotateDialog([[maybe_unused]]RS_MoveRotateData& data) { return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -305,8 +295,7 @@ public:
      * @param data Rotate data which can be directly changed
      *             by the presented widget.
      */
-    virtual void requestRotate2Dialog([[maybe_unused]]RS_Rotate2Data& data,
-                                      [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestRotate2Dialog([[maybe_unused]]RS_Rotate2Data& data) {return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -314,9 +303,7 @@ public:
      *
      * @param entity Pointer to the entity.
      */
-    virtual void requestModifyEntityDialog([[maybe_unused]]RS_Entity *entity,
-                                           [[maybe_unused]]LC_GraphicViewport *viewport,
-                                           [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestModifyEntityDialog([[maybe_unused]]RS_Entity *entity, [[maybe_unused]]LC_GraphicViewport *viewport) {return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -324,9 +311,7 @@ public:
      *
      * @param entity Pointer to the mtext entity.
      */
-    virtual void requestMTextDialog([[maybe_unused]]RS_MText *text,
-                                    [[maybe_unused]]LC_GraphicViewport *viewport,
-                                    [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestMTextDialog([[maybe_unused]]RS_MText *text, [[maybe_unused]]LC_GraphicViewport *viewport) { return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -334,9 +319,7 @@ public:
      *
      * @param entity Pointer to the text entity.
      */
-    virtual void requestTextDialog([[maybe_unused]]RS_Text *text,
-                                    [[maybe_unused]]LC_GraphicViewport *viewport,
-                                    [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestTextDialog([[maybe_unused]]RS_Text *text, [[maybe_unused]]LC_GraphicViewport *viewport) { return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -344,9 +327,7 @@ public:
      *
      * @param entity Pointer to the hatch entity.
      */
-    virtual void requestHatchDialog([[maybe_unused]]RS_Hatch *hatch,
-                                    [[maybe_unused]]LC_GraphicViewport *viewport,
-                                    [[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestHatchDialog([[maybe_unused]]RS_Hatch *hatch, [[maybe_unused]]LC_GraphicViewport *viewport) { return false;};
 
 
     /**
@@ -355,15 +336,13 @@ public:
          *
          * @param graphic Graphic document.
      */
-    virtual void requestOptionsDrawingDialog([[maybe_unused]]RS_Graphic& graphic,
-                                              [[maybe_unused]]int tabIndex = -1,
-                                              [[maybe_unused]]std::function<void(int)> done = nullptr) {};
+    virtual int requestOptionsDrawingDialog([[maybe_unused]]RS_Graphic& graphic, [[maybe_unused]]int tabIndex = -1) { return 0;};
 
     /**
      * This virtual method must be overwritten and must present
      * a dialog for options how to export as MakeCAM SVG.
      */
-    virtual void requestOptionsMakerCamDialog([[maybe_unused]]std::function<void(bool)> done = nullptr) {};
+    virtual bool requestOptionsMakerCamDialog()  {return false;};
 
     /**
      * This virtual method must be overwritten and must present
@@ -381,7 +360,7 @@ public:
     /**
      * This virtual method must be overwritten if the graphic view has
      * a component that is interested in command messages (such as a
-     command line history).
+    * command line history).
      * The implementation will be called typically by actions to inform
      * the user about current events and errors.
      *

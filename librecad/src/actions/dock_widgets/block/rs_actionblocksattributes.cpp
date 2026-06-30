@@ -49,26 +49,24 @@ void RS_ActionBlocksAttributes::trigger() {
         if (blockList != nullptr && block != nullptr) {
             QString oldName = block->getName();
 
-            RS_DIALOGFACTORY->requestBlockAttributesDialog(blockList, [this, block, oldName](const RS_BlockData& d){
-                if (d.isValid()) {
-                    QString newName = d.name;
-                    // update window title of opened block
-                    auto& appWindow = QC_ApplicationWindow::getAppWindow();
-                    if (QC_MDIWindow* blockWindow = appWindow->getWindowWithDoc(block)) {
-                        QString title = blockWindow->windowTitle();
-                        title = title.replace(
-                                "'" + oldName + "'",
-                                "'" + newName + "'");
-                        blockWindow->setWindowTitle(title);
-                    }
-                    m_graphic->getBlockList()->rename(block, newName);
-                    // update the name of all inserts:
-                    m_graphic->renameInserts(oldName, newName);
-                    m_graphic->addBlockNotification();
+            RS_BlockData d = RS_DIALOGFACTORY->requestBlockAttributesDialog(blockList);
+
+            if (d.isValid()) {
+                QString newName = d.name;
+                // update window title of opened block
+                auto& appWindow = QC_ApplicationWindow::getAppWindow();
+                if (QC_MDIWindow* blockWindow = appWindow->getWindowWithDoc(block)) {
+                    QString title = blockWindow->windowTitle();
+                    title = title.replace(
+                            "'" + oldName + "'",
+                            "'" + newName + "'");
+                    blockWindow->setWindowTitle(title);
                 }
-                finish(false);
-            });
-            return;
+                blockList->rename(block, newName);
+                // update the name of all inserts:
+                m_graphic->renameInserts(oldName, newName);
+                m_graphic->addBlockNotification();
+            }
         }
     }
     finish(false);

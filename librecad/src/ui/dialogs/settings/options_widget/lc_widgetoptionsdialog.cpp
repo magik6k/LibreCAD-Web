@@ -35,7 +35,6 @@
 
 #include "lc_dlgiconssetup.h"
 #include "lc_inputtextdialog.h"
-#include "lc_asyncmessagebox.h"
 #include "lc_widgetfactory.h"
 #include "qc_applicationwindow.h"
 #include "rs_settings.h"
@@ -250,12 +249,9 @@ QString LC_WidgetOptionsDialog::selectFolder(QString title) {
     dlg.setFileMode(QFileDialog::Directory);
     dlg.setOption(QFileDialog::ShowDirsOnly);
 
-#ifndef Q_OS_WASM
-    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (dlg.exec()) {
         folder = dlg.selectedFiles()[0];
     }
-#endif
     return folder;
 }
 
@@ -404,13 +400,11 @@ void LC_WidgetOptionsDialog::accept() {
     m_iconColorsOptions.save();
 
     if (m_iconColorsOptions.isIconOverridesChanged()) {
-        lc::asyncWarning(this, tr("Preferences"),
-                             tr("Icons overrides directory changed. Please restart the application to apply."),
-                             QMessageBox::Ok,
-                             [this](QMessageBox::StandardButton) { LC_Dialog::accept(); });
-    } else {
-        LC_Dialog::accept();
+        QMessageBox::warning(this, tr("Preferences"),
+                             tr("Icons overrides directory changed. Please restart the application to apply."));
     }
+
+    LC_Dialog::accept();
 }
 
 void LC_WidgetOptionsDialog::reject(){
@@ -423,14 +417,11 @@ void LC_WidgetOptionsDialog::showAdvancedSetup(){
     LC_DlgIconsSetup dlg(this);
     LC_IconColorsOptions copy = LC_IconColorsOptions(m_iconColorsOptions);
     dlg.setIconsOptions(&copy);
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     if (dlg.exec() == QDialog::Accepted){
         m_iconColorsOptions.apply(copy);
         updateUIByOptions();
         applyIconColors();
     }
-#endif
 }
 
 /**
@@ -447,9 +438,7 @@ void LC_WidgetOptionsDialog::applyIconColors(){
     }
     appWindow->update();
     appWindow->repaint();
-#ifndef Q_OS_WASM
     QApplication::processEvents();
-#endif
 }
 
 void LC_WidgetOptionsDialog::chooseStyleSheet(){

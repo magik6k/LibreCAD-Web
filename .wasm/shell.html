@@ -207,7 +207,6 @@ function setStatus(text) {
 }
 
 function hideSplash() {
-    if (document.activeElement) document.activeElement.blur();
     splash.classList.add('loaded');
     setTimeout(function() { splash.style.display = 'none'; }, 600);
 }

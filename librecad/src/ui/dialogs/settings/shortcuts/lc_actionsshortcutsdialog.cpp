@@ -25,7 +25,6 @@
 #include "lc_shortcutstreemodel.h"
 #include "lc_shortcuttreeitem.h"
 #include "ui_lc_actionsshortcutsdialog.h"
-#include "lc_asyncmessagebox.h"
 #include "lc_widgets_common.h"
 #include "rs_settings.h"
 
@@ -292,10 +291,8 @@ void LC_ActionsShortcutsDialog::onRecordButtonToggled(bool on)
 void LC_ActionsShortcutsDialog::showIOInfoDialog(bool forImport,bool ok, const QString &message)
 {
   QString title = forImport ? tr("Import Shortcuts Mapping") : tr("Export Shortcuts Mapping");
-  if (ok)
-      lc::asyncInformation(nullptr, title, message, QMessageBox::Ok);
-  else
-      lc::asyncWarning(nullptr, title, message, QMessageBox::Ok);
+  QMessageBox msgBox(ok? QMessageBox::Information : QMessageBox::Warning, title, message, QMessageBox::Ok);
+  msgBox.exec();
 }
 
 void LC_ActionsShortcutsDialog::selectItem(LC_ShortcutTreeItem *item, int row, int parentRow)
@@ -441,15 +438,13 @@ void LC_ActionsShortcutsDialog::accept()
 
 void LC_ActionsShortcutsDialog::reject()
 {
+  bool canClose = true;
   if (m_mappingTreeModel->isModified()){
-    lc::asyncQuestion(this, "Confirmation",
-        tr("Some mappings are modified.\nAre you sure you are going to discard changes?"),
-        [this](QMessageBox::StandardButton result) {
-            if (result == QMessageBox::Yes) {
-                LC_Dialog::reject();
-            }
-        });
-  } else {
+    canClose = QMessageBox::Yes == QMessageBox::question(this, "Confirmation",
+                                                         tr("Some mappings are modified.\nAre you sure you are going to discard changes?"),
+                                                         QMessageBox::Yes | QMessageBox::No);
+  }
+  if (canClose) {
     LC_Dialog::reject();
   }
 }

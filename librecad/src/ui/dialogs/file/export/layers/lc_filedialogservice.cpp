@@ -31,7 +31,6 @@
 #include <QGridLayout>
 #include <QMessageBox>
 
-#include "lc_asyncmessagebox.h"
 #include "lc_layerexportoptions.h"
 #include "rs_debug.h"
 #include "rs_settings.h"
@@ -234,8 +233,6 @@ LC_FileDialogService::FileDialogResult LC_FileDialogService::getFileDetails (Fil
             /* Confirm overwrite for the Qt-drawn dialog only; a native panel
                already asked. */
             if (qtDrawnDialog && QFileInfo::exists(result.filePath)) {
-#ifndef Q_OS_WASM
-                // TODO: Phase 4 - convert to async. This call is inside a while(true) loop with QFileDialog::exec().
                 int replaceFileResponse = QMessageBox::warning(
                     QApplication::activeWindow(),
                     fileDialogTitles.at(fileDialogMode),
@@ -245,14 +242,6 @@ LC_FileDialogService::FileDialogResult LC_FileDialogService::getFileDetails (Fil
 
                 if (replaceFileResponse != QMessageBox::Yes)
                     continue;
-#else
-                lc::asyncWarning(
-                    QApplication::activeWindow(),
-                    fileDialogTitles.at(fileDialogMode),
-                    QObject::tr(R"(File "%1" already exists. Do you want to replace it?)").arg(result.fileName),
-                    QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
-                // proceed on wasm until proper async conversion
-#endif
             }
 
             if (checkBox_combinedSave != nullptr)

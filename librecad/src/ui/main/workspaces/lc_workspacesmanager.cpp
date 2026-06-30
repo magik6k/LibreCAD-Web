@@ -33,7 +33,6 @@
 #include <QFile>
 
 #include "qc_applicationwindow.h"
-#include "lc_asyncmessagebox.h"
 #include "rs_debug.h"
 #include "rs_settings.h"
 #include "rs_system.h"
@@ -474,7 +473,7 @@ void LC_WorkspacesManager::saveWorkspaces(QWidget* parent){
             file.write(doc.toJson());
         } else {
             if (parent != nullptr) {
-                lc::asyncCritical(parent, tr("Saving Workspaces"),
+                QMessageBox::critical(parent, tr("Saving Workspaces"),
                                       tr("Can't open workspaces file for writing. Workspaces were not exported. File: ") + workspacesFile);
             } else {
                 LC_ERR << "Can't open provided file for writing - check that provided location is writable. Workspaces were not saved. File: " + workspacesFile;
@@ -482,7 +481,7 @@ void LC_WorkspacesManager::saveWorkspaces(QWidget* parent){
         }
     } else {
         if (parent != nullptr) {
-            lc::asyncCritical(parent, tr("Saving Workspaces"),
+            QMessageBox::critical(parent, tr("Saving Workspaces"),
                                   tr("Workspaces file does not exists."));
         } else {
             LC_ERR << "Workspaces file does not exists. File: " + workspacesFile;

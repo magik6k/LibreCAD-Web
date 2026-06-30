@@ -104,7 +104,6 @@
 #include "rs_actionlibraryinsert.h"
 #include "rs_actionprintpreview.h"
 #include "rs_debug.h"
-#include "lc_asyncmessagebox.h"
 #include "rs_settings.h"
 #include "rs_units.h"
 #include "twostackedlabels.h"
@@ -834,9 +833,7 @@ bool QC_ApplicationWindow::newDrawingFromTemplate(const QString &fileName, QC_MD
     QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
     showStatusMessage(tr("Creating new file..."));
     w = createNewDrawingWindow(nullptr, "");
-#ifndef Q_OS_WASM
     qApp->processEvents(QEventLoop::AllEvents, 1000);
-#endif
 
     bool noFile = fileName.isEmpty();
     if (noFile) {
@@ -920,7 +917,7 @@ void QC_ApplicationWindow::slotFileNewFromTemplate() {
         // error
         QString msg = tr("Cannot open the file\n%1\nPlease check the permissions.").arg(fileName);
         m_commandWidget->appendHistory(msg);
-        lc::asyncInformation(this, QMessageBox::tr("Warning"),msg, QMessageBox::Ok);
+        QMessageBox::information(this, QMessageBox::tr("Warning"),msg, QMessageBox::Ok);
         //file opening failed, clean up QC_MDIWindow and QMdiSubWindow
         if (w != nullptr) {
             slotFilePrintPreview(false); // fixme - sand  why it's there?
@@ -1007,9 +1004,7 @@ void QC_ApplicationWindow::slotEditActiveBlock(){
         QC_MDIWindow* w = createNewDrawingWindow(activeBlock, activeBlock->getName());
         setupWidgetsByWindow(w);
         parent->addChildWindow(w);
-#ifndef Q_OS_WASM
         qApp->processEvents(QEventLoop::AllEvents, 1000);
-#endif
         // the parent needs a pointer to the block window and vice versa
         updateCoordinateWidgetFormat();
         doActivate(w);
@@ -1117,9 +1112,7 @@ void QC_ApplicationWindow::openFile(const QString &fileName, RS2::FormatType typ
 
     // Create new document window:
     auto w = createNewDrawingWindow(nullptr, fileName);
-#ifndef Q_OS_WASM
     qApp->processEvents(QEventLoop::AllEvents, 1000);
-#endif
 
     // open the file in the new view:
     bool success = false;
@@ -1128,7 +1121,7 @@ void QC_ApplicationWindow::openFile(const QString &fileName, RS2::FormatType typ
     } else {
         QString msg = tr("Cannot open the file\n%1\nPlease check its existence and permissions.").arg(fileName);
         m_commandWidget->appendHistory(msg);
-        lc::asyncInformation(this, QMessageBox::tr("Warning"), msg, QMessageBox::Ok);
+        QMessageBox::information(this, QMessageBox::tr("Warning"), msg, QMessageBox::Ok);
     }
     if (!success) {
         // error
@@ -1267,7 +1260,7 @@ void QC_ApplicationWindow::autoSaveCurrentDrawing() {
                             autosaveFileName.toLatin1().data());
             // error
             m_autosaveTimer->stop();
-            lc::asyncInformation(this, QMessageBox::tr("Warning"),
+            QMessageBox::information(this, QMessageBox::tr("Warning"),
                                      tr("Cannot auto-save the file\n%1\nPlease check the permissions.\n"
                                         "Auto-save disabled.").arg(autosaveFileName),QMessageBox::Ok);
             showStatusMessage(tr("Auto-saving failed"), 2000);
@@ -1379,9 +1372,7 @@ bool QC_ApplicationWindow::doCloseAllFiles(){
             }
             doArrangeWindows(RS2::CurrentMode);
         }
-#ifndef Q_OS_WASM
         qApp->processEvents(QEventLoop::AllEvents, 1000);
-#endif
     }
     return false;
 }
@@ -1634,10 +1625,7 @@ void QC_ApplicationWindow::updateGridViewActions(bool isometric, RS2::IsoGridVie
 
 void QC_ApplicationWindow::slotOptionsShortcuts() {
     LC_ActionsShortcutsDialog dlg(this, m_actionGroupManager.get());
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     dlg.exec();
-#endif
 }
 
 void QC_ApplicationWindow::rebuildMenuIfNecessary(){

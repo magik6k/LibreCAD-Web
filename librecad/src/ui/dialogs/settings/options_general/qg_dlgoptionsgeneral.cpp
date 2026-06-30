@@ -36,7 +36,6 @@
 #include "qg_filedialog.h"
 #include "rs_debug.h"
 #include "rs_math.h"
-#include "lc_asyncmessagebox.h"
 #include "rs_settings.h"
 #include "rs_system.h"
 #include "rs_units.h"
@@ -939,13 +938,10 @@ void QG_DlgOptionsGeneral::ok(){
     // fixme - sand - files - RESTORE ! change to main windows emit!
     RS_SETTINGS->emitOptionsChanged();
     if (checkRestartNeeded()) {
-        lc::asyncWarning(this, tr("Preferences"),
-                             tr("Please restart the application to apply all changes."),
-                             QMessageBox::Ok,
-                             [this](QMessageBox::StandardButton) { accept(); });
-    } else {
-        accept();
+        QMessageBox::warning(this, tr("Preferences"),
+                             tr("Please restart the application to apply all changes."));
     }
+    accept();
 }
 
 bool QG_DlgOptionsGeneral::checkRestartNeeded() {
@@ -1085,19 +1081,19 @@ void QG_DlgOptionsGeneral::on_pbAnglesMarkAngleRay_clicked(){
 }
 
 void QG_DlgOptionsGeneral::on_pb_clear_all_clicked(){
-    lc::asyncQuestion(this, tr("Clear settings"),
-        tr("This will also include custom menus and toolbars. Continue?"),
-        [this](QMessageBox::StandardButton reply) {
-            if (reply == QMessageBox::Yes) {
-                RS_SETTINGS->clear_all();
-                lc::asyncInformation(this, "info", tr("You must restart LibreCAD to see the changes."));
-            }
-        });
+    QMessageBox::StandardButton reply;
+    reply = QMessageBox::question(this, tr("Clear settings"),
+                                  tr("This will also include custom menus and toolbars. Continue?"),
+                                  QMessageBox::Yes | QMessageBox::No);
+    if (reply == QMessageBox::Yes) {
+        RS_SETTINGS->clear_all();
+        QMessageBox::information(this, "info", tr("You must restart LibreCAD to see the changes."));
+    }
 }
 
 void QG_DlgOptionsGeneral::on_pb_clear_geometry_clicked(){
     RS_SETTINGS->clear_geometry();
-    lc::asyncInformation(this, "info", tr("You must restart LibreCAD to see the changes."));
+    QMessageBox::information(this, "info", tr("You must restart LibreCAD to see the changes."));
 }
 
 void QG_DlgOptionsGeneral::setVariableFile(){
@@ -1150,12 +1146,9 @@ QString QG_DlgOptionsGeneral::selectFolder(const QString &title){
     dlg.setFileMode(QFileDialog::Directory);
     dlg.setOption(QFileDialog::ShowDirsOnly);
 
-#ifndef Q_OS_WASM
-    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (dlg.exec()) {
         folder = dlg.selectedFiles()[0];
     }
-#endif
     return folder;
 }
 
@@ -1164,14 +1157,11 @@ void QG_DlgOptionsGeneral::setLibraryPath(){
     QG_FileDialog dlg(this);
     dlg.setFileMode(QFileDialog::Directory);
 
-#ifndef Q_OS_WASM
-    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (dlg.exec()) {
         auto dir = dlg.selectedFiles()[0];
         lePathLibrary->setText(QDir::toNativeSeparators(dir));
         setRestartNeeded();
     }
-#endif
 }
 
 void QG_DlgOptionsGeneral::on_cbVisualizeHoveringClicked(){

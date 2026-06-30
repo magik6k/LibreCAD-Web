@@ -33,7 +33,6 @@
 #endif
 
 #include "qg_filedialog.h"
-#include "lc_asyncmessagebox.h"
 #include "rs_debug.h"
 #include "rs_settings.h"
 #include "rs_system.h"
@@ -355,9 +354,6 @@ QString QG_FileDialog::getSaveFileName(QWidget* parent, RS2::FormatType* type) {
     fileDlg->selectNameFilter(defFilter);
 
     // run dialog:
-#ifndef Q_OS_WASM
-    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
-    // TODO Phase 4: restructure to recursive callback (loop-driven)
     do {
         // accepted:
         if (fileDlg->exec()==QDialog::Accepted) {
@@ -404,8 +400,6 @@ QString QG_FileDialog::getSaveFileName(QWidget* parent, RS2::FormatType* type) {
 #if !defined (_WIN32) && !defined (__APPLE__)
             // overwrite warning:
             if(QFileInfo(fn).exists()) {
-#ifndef Q_OS_WASM
-                // TODO: Phase 4 - convert to async. This call is inside a do/while loop with QFileDialog::exec().
                 int choice =
                         QMessageBox::warning(parent, QObject::tr("Save Drawing As"),
                                              QObject::tr("%1 already exists.\n"
@@ -421,12 +415,6 @@ QString QG_FileDialog::getSaveFileName(QWidget* parent, RS2::FormatType* type) {
                     done = false;
                     break;
                 }
-#else
-                lc::asyncWarning(parent, QObject::tr("Save Drawing As"),
-                    QObject::tr("%1 already exists.\nDo you want to replace it?").arg(fn),
-                    QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
-                done = true; // proceed on wasm until proper async conversion
-#endif
             } else {
                 done = true;
             }
@@ -447,7 +435,6 @@ QString QG_FileDialog::getSaveFileName(QWidget* parent, RS2::FormatType* type) {
         LC_SET_ONE("Paths","Save", QFileInfo(fn).absolutePath());
         //RS_SETTINGS->writeEntry("/SaveFilter", fileDlg->selectedFilter());
     }
-#endif
 
     delete fileDlg;
     return fn;
@@ -521,8 +508,6 @@ QString QG_FileDialog::getOpenFileName(QWidget* parent, RS2::FormatType* type) {
     fileDlg->setContentsPreview(prev, prev);
     */
 
-    #ifndef Q_OS_WASM
-    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (fileDlg->exec()==QDialog::Accepted) {
         QStringList fl = fileDlg->selectedFiles();
         if (!fl.isEmpty())
@@ -555,7 +540,6 @@ QString QG_FileDialog::getOpenFileName(QWidget* parent, RS2::FormatType* type) {
         LC_SET("OpenFilter", fileDlg->selectedNameFilter());
         LC_GROUP_END();
     }
-#endif
 
     RS_DEBUG->print("QG_FileDialog::getOpenFileName: fileName: %s", fn.toLatin1().data());
     RS_DEBUG->print("QG_FileDialog::getOpenFileName: OK");

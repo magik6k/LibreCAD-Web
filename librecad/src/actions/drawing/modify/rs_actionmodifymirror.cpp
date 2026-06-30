@@ -206,18 +206,16 @@ void RS_ActionModifyMirror::onCoordinateEvent(int status, [[maybe_unused]]bool i
 
 void RS_ActionModifyMirror::showOptionsAndTrigger(){
     if (isShowModifyActionDialog()) {
-        RS_DIALOGFACTORY->requestMirrorDialog(m_actionData->data, [this](bool accepted){
-            if (accepted) {
-                updateOptions();
-                doPerformTrigger();
+        if (RS_DIALOGFACTORY->requestMirrorDialog(m_actionData->data)) {
+            updateOptions();
+            doPerformTrigger();
+        } else {
+            if (m_mirrorToExistingLine) {
+                setStatus(SetAxisPoint1);
             } else {
-                if (m_mirrorToExistingLine) {
-                    setStatus(SetAxisPoint1);
-                } else {
-                    setStatus(SetAxisPoint2);
-                }
+                setStatus(SetAxisPoint2);
             }
-        });
+        }
     }
     else{
         doPerformTrigger();

@@ -25,7 +25,6 @@
 
 #include "lc_ucs.h"
 #include "lc_ucslist.h"
-#include "lc_asyncmessagebox.h"
 #include "rs_math.h"
 #include "rs_units.h"
 #include "ui_lc_dlgucsproperties.h"
@@ -47,13 +46,15 @@ void LC_DlgUCSProperties::languageChange() {
 void LC_DlgUCSProperties::updateUCS() {
     QString name = ui->leName->text().trimmed();
     if (name.isEmpty()){
-        lc::asyncWarning(this, tr("UCS Edit"),
+        QMessageBox::warning(this, tr("UCS Edit"),
                              tr("Please specify name of UCS"),
+                             QMessageBox::Close,
                              QMessageBox::Close);
     }
     else if (!LC_UCS::isValidName(name)){
-        lc::asyncWarning(this, tr("UCS Edit"),
+        QMessageBox::warning(this, tr("UCS Edit"),
                              tr("Name contains not allowed characters"),
+                             QMessageBox::Close,
                              QMessageBox::Close);
     }
     else{

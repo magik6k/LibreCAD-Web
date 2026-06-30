@@ -175,8 +175,6 @@ void RS_ActionModifyEntity::doTrigger() {
 
             if (hasDialog) {
                 m_allowExternalTermination = false;
-#ifndef Q_OS_WASM
-                // TODO Phase 4: convert to async open()+finished
                 if (editDialog->exec()) {
                     editDialog->updateEntity();
                     m_container->addEntity(m_clonedEntity);
@@ -194,12 +192,6 @@ void RS_ActionModifyEntity::doTrigger() {
                     }
                     delete m_clonedEntity;
                 }
-#else
-                if (!selected) {
-                    m_entity->setSelected(false);
-                }
-                delete m_clonedEntity;
-#endif
                 m_allowExternalTermination = true;
                 m_graphicView->redraw(RS2::RedrawDrawing);
                 setStatus(ShowDialog);

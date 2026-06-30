@@ -42,23 +42,18 @@ void RS_ActionBlocksAdd::trigger(){
     if (m_graphic != nullptr){
         RS_BlockList *blockList = m_graphic->getBlockList();
         if (blockList){
-            RS_DIALOGFACTORY->requestNewBlockDialog(blockList, [this](const RS_BlockData& d){
-                if (d.isValid()){
-                    // Block cannot contain blocks.
-                    if (m_container->is(RS2::EntityBlock)){
-                        m_graphic->addBlock(new RS_Block(m_container->getParent(), d));
-                    } else {
-                        m_graphic->addBlock(new RS_Block(m_container, d));
-                    }
+            RS_BlockData d = RS_DIALOGFACTORY->requestNewBlockDialog(blockList);
+            if (d.isValid()){
+                // Block cannot contain blocks.
+                if (m_container->is(RS2::EntityBlock)){
+                    m_graphic->addBlock(new RS_Block(m_container->getParent(), d));
+                } else {
+                    m_graphic->addBlock(new RS_Block(m_container, d));
                 }
-                finish(false);
-            });
-        } else {
-            finish(false);
+            }
         }
-    } else {
-        finish(false);
     }
+    finish(false);
 }
 
 void RS_ActionBlocksAdd::init(int status) {

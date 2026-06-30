@@ -24,7 +24,6 @@
 
 #include <QtWidgets>
 #include "lc_layertreeoptionsdialog.h"
-#include "lc_asyncmessagebox.h"
 #include "lc_dialog.h"
 #include "lc_layertreemodel_options.h"
 #include <ui_lc_layertreeoptionsdialog.h>
@@ -149,7 +148,7 @@ void LC_LayerTreeOptionsDialog::validate(){
     }
 
     if (layerListSeparator.isEmpty()){
-        lc::asyncWarning(this, QMessageBox::tr("Error"),
+        QMessageBox::warning(this, QMessageBox::tr("Error"),
                                        QMessageBox::tr("Layer list separator string is empty. It will not be possible to build layers tree.\n"
                                                        "Please specify a different value."));
         leLayerLevelSeparator -> setFocus();
@@ -186,7 +185,7 @@ void LC_LayerTreeOptionsDialog::validate(){
 }
 
 void LC_LayerTreeOptionsDialog::showInvalidColorMessage(const QString& name){
-    lc::asyncWarning(this, tr("Error"),
+    QMessageBox::warning(this, tr("Error"),
                              tr("Invalid value provide for %1 color.\n"
                                              "Please specify a different value.").arg(name),QMessageBox::Ok);
 }

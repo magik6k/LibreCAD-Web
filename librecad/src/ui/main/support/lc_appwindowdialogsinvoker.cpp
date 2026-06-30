@@ -37,7 +37,6 @@
 #include "qg_dlgoptionsgeneral.h"
 #include "qg_exitdialog.h"
 #include "qg_filedialog.h"
-#include "lc_asyncmessagebox.h"
 #include "rs_settings.h"
 #include "rs_system.h"
 #include "textfileviewer.h"
@@ -48,18 +47,12 @@ LC_AppWindowDialogsInvoker::LC_AppWindowDialogsInvoker(QC_ApplicationWindow *app
 
 void LC_AppWindowDialogsInvoker::showAboutWindow() const {
     LC_DlgAbout dlg(m_appWin);
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     dlg.exec();
-#endif
 }
 
 void LC_AppWindowDialogsInvoker::showNewVersionAvailableDialog( LC_ReleaseChecker* releaseChecker) const {
     LC_DlgNewVersionAvailable dlg(m_appWin, releaseChecker);
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     dlg.exec();
-#endif
 }
 
 void LC_AppWindowDialogsInvoker::showLicenseWindow() const {
@@ -91,13 +84,10 @@ void LC_AppWindowDialogsInvoker::showLicenseWindow() const {
         // Attempt to set the default file if available
         viewer->setFile("readme");
         dlg.resize(800, 600);  // Set a reasonable default size for better UX; adjust as needed
-#ifndef Q_OS_WASM
-        // TODO Phase 4: convert to async open()+finished
-        dlg.exec();
-#endif
+        dlg.exec();  
     } else {
         QString errorMsg = tr("The following files could not be loaded:\n") + missingFiles.join("\n");
-        lc::asyncWarning(&dlg, tr("Error"), errorMsg);
+        QMessageBox::warning(&dlg, tr("Error"), errorMsg);
     }
 }
 
@@ -112,44 +102,26 @@ void LC_AppWindowDialogsInvoker::showDeviceOptions() {
     layout->addWidget(device_combo);
     dlg.setLayout(layout);
     connect(device_combo, &ComboBoxOption::optionToSave,m_appWin, &QC_ApplicationWindow::updateDevice);
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     dlg.exec();
-#endif
 }
 
 bool LC_AppWindowDialogsInvoker::showWidgetOptionsDialog() const {
     LC_WidgetOptionsDialog dlg(m_appWin);
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     return dlg.exec() == QDialog::Accepted;
-#else
-    return false;
-#endif
 }
 
 bool LC_AppWindowDialogsInvoker::showGeneralOptionsDialog() const {
     QG_DlgOptionsGeneral dlg(m_appWin);
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     bool  result = dlg.exec() == QDialog::Accepted;
     return result;
-#else
-    return false;
-#endif
 }
 
 int LC_AppWindowDialogsInvoker::requestOptionsDrawingDialog(RS_Graphic &graphic, int tabIndex) const {
     QG_DlgOptionsDrawing dlg(m_appWin);
     dlg.setGraphic(&graphic);
     dlg.showInitialTab(tabIndex);
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     int result = dlg.exec();
     return result;
-#else
-    return 0;
-#endif
 }
 
 /**
@@ -177,12 +149,7 @@ int LC_AppWindowDialogsInvoker::showCloseDialog(const QC_MDIWindow *w, bool show
         }
 
         dlg.setText(tr("Save changes to the following item?\n%1").arg(fileName));
-#ifndef Q_OS_WASM
-        // TODO Phase 4: convert to async open()+finished
         return dlg.exec();
-#else
-        return -1;
-#endif
     }
     return -1; // should never get here; please send only modified documents
 }
@@ -229,8 +196,6 @@ QPair<QString, QString> LC_AppWindowDialogsInvoker::showExportFileSelectionDialo
     }
     fileDlg.selectFile(fileName);
 
-    #ifndef Q_OS_WASM
-    // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
     if (fileDlg.exec() == QDialog::Accepted) {
         QStringList files = fileDlg.selectedFiles();
         if (!files.isEmpty()) {
@@ -261,7 +226,6 @@ QPair<QString, QString> LC_AppWindowDialogsInvoker::showExportFileSelectionDialo
             return {fileName, format};
         }
     }
-#endif
     return {"", ""};
 }
 

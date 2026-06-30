@@ -40,26 +40,21 @@ RS_ActionModifyAttributes::RS_ActionModifyAttributes(LC_ActionContext *actionCon
 void RS_ActionModifyAttributes::doTrigger(bool keepSelected){
     RS_DEBUG->print("RS_ActionModifyAttributes::trigger()");
 
-    auto* data = new RS_AttributesData();
-    data->pen = RS_Pen();
-    data->layer = "0";
-    data->changeColor = false;
-    data->changeLineType = false;
-    data->changeWidth = false;
-    data->changeLayer = false;
+    RS_AttributesData data;
+    data.pen = RS_Pen();
+    data.layer = "0";
+    data.changeColor = false;
+    data.changeLineType = false;
+    data.changeWidth = false;
+    data.changeLayer = false;
 
     if (m_graphic) {
         m_dialogVisible = true;
-        RS_DIALOGFACTORY->requestAttributesDialog(*data, *m_graphic->getLayerList(), [this, data, keepSelected](bool accepted){
-            if (accepted) {
-                RS_Modification m(*m_container, m_viewport);
-                m.changeAttributes(*data, m_selectedEntities, m_container, keepSelected);
-            }
-            m_dialogVisible = false;
-            delete data;
-        });
-    } else {
-        delete data;
+        if (RS_DIALOGFACTORY->requestAttributesDialog(data,*m_graphic->getLayerList())) {
+            RS_Modification m(*m_container, m_viewport);
+            m.changeAttributes(data, m_selectedEntities, m_container, keepSelected);
+        }
+        m_dialogVisible = false;
     }
 }
 

@@ -391,9 +391,7 @@ void QG_BlockWidget::contextMenuEvent(QContextMenuEvent *e) {
     addMenuItem(menu, RS2::ActionBlocksEdit);
     addMenuItem(menu, RS2::ActionBlocksInsert);
     addMenuItem(menu, RS2::ActionBlocksCreate);
-#ifndef Q_OS_WASM
     contextMenu->exec(QCursor::pos());
-#endif
     e->accept();
 }
 

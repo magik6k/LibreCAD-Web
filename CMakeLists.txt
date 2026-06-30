@@ -1030,8 +1030,6 @@ set(SHARED_SOURCES
     librecad/src/lib/gui/grid/lc_orthogonalgrid.h
     librecad/src/lib/gui/grid/rs_grid.cpp
     librecad/src/lib/gui/grid/rs_grid.h
-    librecad/src/lib/gui/lc_asyncmessagebox.cpp
-    librecad/src/lib/gui/lc_asyncmessagebox.h
     librecad/src/lib/gui/lc_coordinates_mapper.cpp
     librecad/src/lib/gui/lc_coordinates_mapper.h
     librecad/src/lib/gui/lc_coordinates_parser.cpp
@@ -1712,13 +1710,26 @@ if(EMSCRIPTEN)
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/fonts@/librecad/support/fonts"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/patterns@/librecad/support/patterns"
         "SHELL:--pre-js ${CMAKE_SOURCE_DIR}/.wasm/prejs.js"
-        # Wasm has a much smaller default stack than native (often 64KB-512KB
-        # vs 8MB on desktop). Qt's event dispatch + widget hierarchy can
-        # produce deep-but-finite call chains that overflow the default.
-        # 8MB matches a typical desktop default and is the commonly-used
-        # value for complex Qt wasm apps.
-        "-sSTACK_SIZE=8388608"
     )
+    # Wasm's default stack (Qt sets 5MB on the Qt6::Platform INTERFACE
+    # imported target) is too small for Qt's event dispatch + widget
+    # hierarchy on File->New, causing "Maximum call stack size exceeded".
+    # Qt's INTERFACE_LINK_OPTIONS propagate *after* this target's own link
+    # options, so a plain "-sSTACK_SIZE=8388608" in target_link_options
+    # above is silently overridden (emscripten keeps the last value and
+    # warns "-sSTACK_SIZE specified multiple times"). Patch the Qt6::Platform
+    # property in place so 8MB is the only STACK_SIZE on the link line.
+    get_target_property(_qt_platform_link_opts Qt6::Platform INTERFACE_LINK_OPTIONS)
+    if(_qt_platform_link_opts)
+        string(REPLACE "STACK_SIZE=5MB" "STACK_SIZE=8388608"
+            _qt_platform_link_opts "${_qt_platform_link_opts}")
+        set_target_properties(Qt6::Platform PROPERTIES
+            INTERFACE_LINK_OPTIONS "${_qt_platform_link_opts}")
+        message(STATUS "WASM: overrode Qt6::Platform STACK_SIZE -> 8388608 (8MB)")
+    else()
+        message(WARNING "WASM: Qt6::Platform INTERFACE_LINK_OPTIONS not found; "
+            "stack override ineffective - File->New may overflow.")
+    endif()
     # Debug/profiling build: preserve function names in wasm for readable
     # stack traces in browser DevTools. Enable with -DLC_WASM_DEBUG=ON.
     # --profiling-funcs preserves C++ function names in the wasm binary so

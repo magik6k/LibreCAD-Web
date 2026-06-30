@@ -25,7 +25,6 @@
 
 #include <QMessageBox>
 
-#include "lc_asyncmessagebox.h"
 #include "ui_lc_dlgnewcustomvariable.h"
 
 LC_DlgNewCustomVariable::LC_DlgNewCustomVariable(QWidget *parent)
@@ -48,6 +47,6 @@ void LC_DlgNewCustomVariable::accept() {
         LC_Dialog::accept();
     }
     else {
-        lc::asyncCritical(this, tr("New Custom Property"), tr("Property with provided name already exists. Please specify unique name."));
+        QMessageBox::critical(this, tr("New Custom Property"), tr("Property with provided name already exists. Please specify unique name."));
     }
 }

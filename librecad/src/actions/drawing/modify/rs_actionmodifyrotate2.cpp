@@ -153,15 +153,13 @@ void RS_ActionModifyRotate2::onCoordinateEvent(int status, [[maybe_unused]]bool 
 
 void RS_ActionModifyRotate2::doPerformTrigger() {
     if (isShowModifyActionDialog()) {
-        RS_DIALOGFACTORY->requestRotate2Dialog(*m_actionData, [this](bool accepted){
-            if (accepted) {
-                updateOptions();
-                trigger();
-            }
-            else{
-                setStatus(SetReferencePoint2);
-            }
-        });
+        if (RS_DIALOGFACTORY->requestRotate2Dialog(*m_actionData)) {
+            updateOptions();
+            trigger();
+        }
+        else{
+            setStatus(SetReferencePoint2);
+        }
     }
     else{
         trigger();

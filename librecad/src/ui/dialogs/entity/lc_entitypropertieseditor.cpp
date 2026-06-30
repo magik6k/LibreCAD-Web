@@ -77,8 +77,6 @@ void LC_EntityPropertiesEditor::showEntityPropertiesDialog() {
     auto* dlg = new LC_DlgEntityProperties(m_parent, m_viewport, m_entity, inputType, interactiveInputTag,
                                            interactiveInputValueOne, interactiveInputValueTwo);
 
-#ifndef Q_OS_WASM
-    // TODO Phase 4: convert to async open()+finished
     int result = dlg->exec();
     if ( result == QDialog::Accepted) {
         auto interactiveInputRequestType = dlg->isInteractiveInputRequested();
@@ -97,11 +95,6 @@ void LC_EntityPropertiesEditor::showEntityPropertiesDialog() {
         m_actionContext->interactiveInputRequestCancel();
         m_lateCompletionRequestor->onLateRequestCompleted(true);
     }
-#else
-    delete dlg;
-    m_actionContext->interactiveInputRequestCancel();
-    m_lateCompletionRequestor->onLateRequestCompleted(true);
-#endif
 }
 
 void LC_EntityPropertiesEditor::onLateRequestCompleted(bool shouldBeSkipped) {

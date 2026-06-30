@@ -553,7 +553,5 @@ void LC_DlgIconsSetup::applyIconColors(){
     }
     appWindow->update();
     appWindow->repaint();
-#ifndef Q_OS_WASM
     QApplication::processEvents();
-#endif
 }

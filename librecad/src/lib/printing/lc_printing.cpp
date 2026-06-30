@@ -177,12 +177,7 @@ void LC_Printing::Print(QC_MDIWindow &mdiWindow, PrinterType printerType)
         QPrintDialog printDialog(&printer, &mdiWindow);
         printDialog.setOption(QAbstractPrintDialog::PrintToFile);
         printDialog.setOption(QAbstractPrintDialog::PrintShowPageSize);
-#ifndef Q_OS_WASM
-        // TODO Phase 5: convert to QFileDialog::getOpenFileContent/saveFileContent
         bStartPrinting = (QDialog::Accepted == printDialog.exec());
-#else
-        bStartPrinting = false;
-#endif
 
         auto equalPaperSize = [&printer](const RS_Vector &v0, const RS_Vector &v1) {
             // from DPI to pixel/mm
@@ -207,8 +202,6 @@ void LC_Printing::Print(QC_MDIWindow &mdiWindow, PrinterType printerType)
         RS_Vector printerSizeMm{paperRect.width(), paperRect.height()};
         if (bStartPrinting
             && (!equalPaperSize(printerSizeMm, paperSizeMm) || !equalMargins(paperMargins))) {
-#ifndef Q_OS_WASM
-            // TODO Phase 4: convert to async. Result used in switch statement with local variables.
             QMessageBox msgBox(&mdiWindow);
             // FIXME - SAND - localization
             msgBox.setWindowTitle("Paper settings");
@@ -255,7 +248,6 @@ void LC_Printing::Print(QC_MDIWindow &mdiWindow, PrinterType printerType)
                     bStartPrinting = false;
                     break;
             }
-#endif
         }
     }
 

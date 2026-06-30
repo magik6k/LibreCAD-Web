@@ -145,9 +145,7 @@ bool LC_DocumentsStorage::loadDocument(const RS_Document* document, const QStrin
     bool result = false;
     if (document != nullptr && !fileName.isEmpty()) {
         // cosmetics..
-#ifndef Q_OS_WASM
         qApp->processEvents(QEventLoop::AllEvents, 1000);
-#endif
         result = loadGraphic(document->getGraphic(), fileName, type);
     } else {
         //statusBar()->showMessage(tr("Opening aborted"), 2000);
