@@ -1716,10 +1716,17 @@ if(EMSCRIPTEN)
         # (QDialog::exec, QMenu::exec, QEventLoop::exec) to yield to the
         # browser event loop natively, WITH support for nested event loops.
         # Requires Emscripten 3.1.61+ and Chrome 137+ / Firefox 139+.
-        # -sASYNCIFY=2 is Emscripten's JSPI mode (not -sJSPI which doesn't
-        # properly promisify __wasm_call_ctors).
+        # -sASYNCIFY=2 is Emscripten's JSPI mode.
         # Qt's ASYNCIFY_IMPORTS are already set by Qt6::Platform.
         "-sASYNCIFY=2"
+    )
+    # Post-process the generated JS to fix JSPI promisification:
+    # Emscripten wraps invoke_* (exception handling) as Suspending imports,
+    # but they're synchronous. Only qt_asyncify_* should be Suspending.
+    # Also promisify __wasm_call_ctors so static initializers can suspend.
+    add_custom_command(TARGET librecad POST_BUILD
+        COMMAND ${CMAKE_SOURCE_DIR}/.wasm/patch-jspi.sh $<TARGET_FILE_DIR:librecad>/librecad.js
+        COMMENT "Patching JSPI glue in librecad.js"
     )
     # Wasm's default stack (Qt sets 5MB on the Qt6::Platform INTERFACE
     # imported target) is too small for Qt's event dispatch + widget
