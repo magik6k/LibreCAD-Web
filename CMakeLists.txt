@@ -1712,9 +1712,6 @@ if(EMSCRIPTEN)
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/fonts@/librecad/support/fonts"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/patterns@/librecad/support/patterns"
         "SHELL:--pre-js ${CMAKE_SOURCE_DIR}/.wasm/prejs.js"
-        # Disable metadce — it fails with asyncify-instrumented code in
-        # Emscripten 3.1.74 ("unrecognized module field" in wasm-metadce)
-        "-sMETADCE=disabled"
     )
     # Wasm's default stack (Qt sets 5MB on the Qt6::Platform INTERFACE
     # imported target) is too small for Qt's event dispatch + widget
