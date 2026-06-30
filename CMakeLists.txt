@@ -1719,9 +1719,6 @@ if(EMSCRIPTEN)
         # Requires Emscripten 3.1.61+ and Chrome 137+ / Firefox 139+.
         # Qt's ASYNCIFY_IMPORTS are already set unconditionally by Qt6::Platform.
         "-sJSPI"
-        # JSPI mode doesn't auto-include setjmp/longjmp support needed by Qt
-        "-sSUPPORT_LONGJMP=1"
-        "-sEXPORTED_FUNCTIONS=_saveSetjmp,_testSetjmp"
     )
     # Wasm's default stack (Qt sets 5MB on the Qt6::Platform INTERFACE
     # imported target) is too small for Qt's event dispatch + widget
