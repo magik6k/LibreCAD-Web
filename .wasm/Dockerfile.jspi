@@ -19,7 +19,7 @@ RUN aqt install-qt -O /opt/Qt linux desktop ${QT_VERSION} linux_gcc_64
 # Qt source (only qtbase + qtsvg to minimize build time)
 RUN aqt install-src -O /opt/Qt linux ${QT_VERSION} --archives qtbase qtsvg
 
-# Emscripten SDK 3.1.74 (Qt 6.8 requires >=3.1.56; 3.1.61+ adds JSPI)
+# Emscripten SDK 3.1.74 (Qt 6.8 requires >=3.1.56)
 RUN git clone https://github.com/emscripten-core/emsdk.git /opt/emsdk \
     && /opt/emsdk/emsdk install ${EMSDK_VERSION} \
     && /opt/emsdk/emsdk activate ${EMSDK_VERSION} \
@@ -39,18 +39,26 @@ RUN chmod +x /entrypoint.sh
 
 SHELL ["/bin/bash", "-c"]
 
-# Build Qt from source with JSPI (QT_EMSCRIPTEN_ASYNCIFY=2)
-# JSPI enables synchronous calls (QDialog::exec, QMenu::exec, QEventLoop::exec)
-# to yield to the browser event loop natively, WITH support for nested event loops.
-# Must build from source because prebuilt Qt (3.1.56) is ABI-incompatible with
-# Emscripten 3.1.74's JSPI runtime (saveSetjmp/testSetjmp symbols).
+# Build Qt from source with classic Asyncify (QT_EMSCRIPTEN_ASYNCIFY=1).
+# This sets QT_HAVE_EMSCRIPTEN_ASYNCIFY compile definition in Qt's source,
+# making Qt's event loop (QEventLoop::exec, QDialog::exec, QMenu::exec) use
+# the asyncify-aware implementation that properly cooperates with
+# Emscripten's suspend/resume mechanism.
+#
+# The prebuilt Qt was compiled WITHOUT this define, so its event loop
+# returns immediately instead of suspending — first-level menus work
+# (via linker instrumentation) but nested calls fail because Qt's code
+# doesn't properly manage asyncify state.
+#
+# Classic asyncify (-sASYNCIFY=1) is used instead of JSPI (-sASYNCIFY=2)
+# because JSPI's export promisification is broken in Emscripten 3.1.74.
 RUN source /opt/emsdk/emsdk_env.sh \
     && cd /opt/Qt/${QT_VERSION}/Src/qtbase \
     && ./configure \
         -qt-host-path /opt/Qt/${QT_VERSION}/gcc_64 \
         -platform wasm-emscripten \
-        -prefix /opt/Qt/${QT_VERSION}/wasm_jspi \
-        -device-option QT_EMSCRIPTEN_ASYNCIFY=2 \
+        -prefix /opt/Qt/${QT_VERSION}/wasm_asyncify \
+        -device-option QT_EMSCRIPTEN_ASYNCIFY=1 \
         -nomake examples \
         -nomake tests \
         -release \
@@ -59,16 +67,16 @@ RUN source /opt/emsdk/emsdk_env.sh \
     && rm -rf /opt/Qt/${QT_VERSION}/Src/qtbase/CMakeFiles \
              /opt/Qt/${QT_VERSION}/Src/qtbase/src
 
-# Build qtsvg module against the JSPI-enabled Qt
+# Build qtsvg module against the asyncify-enabled Qt
 RUN source /opt/emsdk/emsdk_env.sh \
     && cd /opt/Qt/${QT_VERSION}/Src/qtsvg \
-    && /opt/Qt/${QT_VERSION}/wasm_jspi/bin/qt-cmake -G Ninja \
+    && /opt/Qt/${QT_VERSION}/wasm_asyncify/bin/qt-cmake -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
     && cmake --build . --parallel $(nproc) \
     && cmake --install . \
     && rm -rf /opt/Qt/${QT_VERSION}/Src/qtsvg
 
-ENV QT_WASM_PATH=/opt/Qt/${QT_VERSION}/wasm_jspi
+ENV QT_WASM_PATH=/opt/Qt/${QT_VERSION}/wasm_asyncify
 
 WORKDIR /work
 ENTRYPOINT ["/entrypoint.sh"]

@@ -1712,12 +1712,6 @@ if(EMSCRIPTEN)
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/fonts@/librecad/support/fonts"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/patterns@/librecad/support/patterns"
         "SHELL:--pre-js ${CMAKE_SOURCE_DIR}/.wasm/prejs.js"
-        # Classic Asyncify enables synchronous calls (QDialog::exec,
-        # QMenu::exec, QEventLoop::exec) to yield to the browser event loop.
-        # The linker instruments all wasm code at link time. -Os is required.
-        # Qt's ASYNCIFY_IMPORTS are set by Qt6::Platform.
-        "-sASYNCIFY"
-        "-Os"
     )
     # Wasm's default stack (Qt sets 5MB on the Qt6::Platform INTERFACE
     # imported target) is too small for Qt's event dispatch + widget
