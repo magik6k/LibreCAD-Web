@@ -1698,6 +1698,8 @@ target_compile_definitions(librecad PRIVATE
     DWGSUPPORT
 )
 if(EMSCRIPTEN)
+    # Suppress Boost header warnings with newer Clang (Emscripten 3.1.74+)
+    target_compile_options(librecad_lib PRIVATE -Wno-missing-template-arg-list-after-template-kw)
     target_link_libraries(librecad PRIVATE
        librecad_lib
        Qt6::Core Qt6::Widgets Qt6::Gui Qt6::Svg
