@@ -541,9 +541,7 @@ void LC_UCSListWidget::onCustomContextMenu([[maybe_unused]] const QPoint &pos){
 
         }
     }
-#ifdef Q_OS_WASM
-    contextMenu->popup(QCursor::pos());
-#else
+#ifndef Q_OS_WASM
     contextMenu->exec(QCursor::pos());
 #endif
     delete contextMenu;

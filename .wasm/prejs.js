@@ -1,3 +1,24 @@
+// Suppress Qt's QEventLoop::WaitForMoreEvents warning on wasm.
+// This warning is emitted by Qt's QEventLoop::exec() implementation when called
+// without asyncify. It's non-fatal (exec returns immediately) but floods the
+// console with 1000s of messages per second. Filter it at the console level.
+(function() {
+    var origWarn = console.warn;
+    var origError = console.error;
+    var origLog = console.log;
+    function filterQEventLoop(args) {
+        var msg = Array.prototype.join.call(args, ' ');
+        if (msg.indexOf('QEventLoop::WaitForMoreEvents') !== -1 ||
+            msg.indexOf('is not supported on the main thread without asyncify') !== -1) {
+            return true; // filtered
+        }
+        return false;
+    }
+    console.warn = function() { if (!filterQEventLoop(arguments)) origWarn.apply(console, arguments); };
+    console.error = function() { if (!filterQEventLoop(arguments)) origError.apply(console, arguments); };
+    console.log = function() { if (!filterQEventLoop(arguments)) origLog.apply(console, arguments); };
+})();
+
 // LibreCAD wasm pre-js: mount an IndexedDB-backed filesystem (IDBFS) at the
 // QSettings directory so user settings survive page reloads.
 //

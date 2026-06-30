@@ -502,9 +502,7 @@ void QG_DlgOptionsDrawing::onDimStylesListMenuRequested(const QPoint& pos) {
         addActionFunc("add", tr("&Create Style"), &QG_DlgOptionsDrawing::onDimStyleNew);
         addActionFunc("import", tr("&Import Styles"), &QG_DlgOptionsDrawing::onDimStyleImport);
     }
-#ifdef Q_OS_WASM
-    contextMenu->popup(QCursor::pos());
-#else
+#ifndef Q_OS_WASM
     contextMenu->exec(QCursor::pos());
 #endif
     delete contextMenu;

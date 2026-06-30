@@ -400,7 +400,9 @@ void LC_QuickInfoWidget::onViewContextMenu(QPoint pos){
         contextMenu->addAction(QIcon(":/icons/pick_coordinates.lci"), tr("&Collect Coordinates"), this, &LC_QuickInfoWidget::onPickCoordinates);
     }
 
+#ifndef Q_OS_WASM
     contextMenu->popup(ui->pteInfo->viewport()->mapToGlobal(pos));
+#endif
 }
 
 /**

@@ -754,9 +754,7 @@ void LC_LayerTreeWidget::onCustomContextMenu(const QPoint &point){
         addActionFunc("layer_export_visible", tr("Export &Visible Layer(s)"),  &LC_LayerTreeWidget::exportVisibleLayers);
         contextMenu->addSeparator();
         addActionFunc("close_all", tr("&Find And Remove Empty Layers"), &LC_LayerTreeWidget::removeEmptyLayers);
-#ifdef Q_OS_WASM
-        contextMenu->popup(QCursor::pos());
-#else
+#ifndef Q_OS_WASM
         contextMenu->exec(QCursor::pos());
 #endif
         delete contextMenu;

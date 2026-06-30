@@ -491,9 +491,7 @@ void LC_NamedViewsListWidget::onCustomContextMenu([[maybe_unused]] const QPoint 
             addActionFunc("close_all",tr("Remove A&ll Views"), &LC_NamedViewsListWidget::removeAllViews);
         }
     }
-#ifdef Q_OS_WASM
-    contextMenu->popup(QCursor::pos());
-#else
+#ifndef Q_OS_WASM
     contextMenu->exec(QCursor::pos());
 #endif
     delete contextMenu;
