@@ -543,7 +543,11 @@ void QG_LayerWidget::contextMenuEvent(QContextMenuEvent *e) {
     menu->addSeparator();
     addMenuItem(menu, RS2::ActionLayersExportSelected);
     addMenuItem(menu, RS2::ActionLayersExportVisible);
+#ifdef Q_OS_WASM
+    menu->popup(QCursor::pos());
+#else
     menu->exec(QCursor::pos());
+#endif
     e->accept();
 }
 

@@ -289,7 +289,11 @@ void LC_PenPaletteWidget::onTableViewContextMenuInvoked([[maybe_unused]] const Q
         else{ // for multiselect - only rename
             addActionFunc("remove", tr("&Remove Pens"), &LC_PenPaletteWidget::removeSelectedPenItems);
         }
+#ifdef Q_OS_WASM
+        contextMenu->popup(QCursor::pos());
+#else
         contextMenu->exec(QCursor::pos());
+#endif
     }
 }
 

@@ -331,6 +331,7 @@ void LC_NamedViewsListWidget::renameView() {
 }
 
 void LC_NamedViewsListWidget::addNewView() {
+#ifndef Q_OS_WASM
     bool ok;
     QString defaultName = "";
     bool tryCreate = true;
@@ -361,9 +362,11 @@ void LC_NamedViewsListWidget::addNewView() {
             tryCreate = false;
         }
     }
+#endif
 }
 
 void LC_NamedViewsListWidget::renameExistingView(LC_View *selectedView) {
+#ifndef Q_OS_WASM
     QString viewName = selectedView->getName();
     bool ok;
     bool tryRename = true;
@@ -389,6 +392,7 @@ void LC_NamedViewsListWidget::renameExistingView(LC_View *selectedView) {
             tryRename = false;
         }
     }
+#endif
 }
 
 void LC_NamedViewsListWidget::loadOptions() {
@@ -487,7 +491,11 @@ void LC_NamedViewsListWidget::onCustomContextMenu([[maybe_unused]] const QPoint 
             addActionFunc("close_all",tr("Remove A&ll Views"), &LC_NamedViewsListWidget::removeAllViews);
         }
     }
+#ifdef Q_OS_WASM
+    contextMenu->popup(QCursor::pos());
+#else
     contextMenu->exec(QCursor::pos());
+#endif
     delete contextMenu;
 }
 

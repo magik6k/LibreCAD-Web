@@ -555,7 +555,11 @@ bool QG_GraphicView::invokeContextMenuForMouseEvent(QMouseEvent* e) {
                 result = true;
             }
             else {
+#ifdef Q_OS_WASM
+                contextMenu->popup(mapToGlobal(e->pos()));
+#else
                 contextMenu->exec(mapToGlobal(e->pos()));
+#endif
                 result = true;
             }
         }

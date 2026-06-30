@@ -621,7 +621,11 @@ void LC_DlgDimension::onDimStylesListMenuRequested(const QPoint& pos) {
         addActionFunc("import", tr("&Import Styles"), &LC_DlgDimension::onDimStyleImport);
 #endif
     }
+#ifdef Q_OS_WASM
+    contextMenu->popup(QCursor::pos());
+#else
     contextMenu->exec(QCursor::pos());
+#endif
     delete contextMenu;
 }
 

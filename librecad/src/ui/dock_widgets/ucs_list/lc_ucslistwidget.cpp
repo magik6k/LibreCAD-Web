@@ -428,6 +428,7 @@ void LC_UCSListWidget::setWCS() {
 
 
 void LC_UCSListWidget::renameExistingUCS(LC_UCS *selectedUCS) {
+#ifndef Q_OS_WASM
     QString viewName = selectedUCS->getName();
     bool ok;
     bool tryRename = true;
@@ -455,6 +456,7 @@ void LC_UCSListWidget::renameExistingUCS(LC_UCS *selectedUCS) {
             tryRename = false;
         }
     }
+#endif
 }
 
 void LC_UCSListWidget::loadOptions() {
@@ -539,7 +541,11 @@ void LC_UCSListWidget::onCustomContextMenu([[maybe_unused]] const QPoint &pos){
 
         }
     }
+#ifdef Q_OS_WASM
+    contextMenu->popup(QCursor::pos());
+#else
     contextMenu->exec(QCursor::pos());
+#endif
     delete contextMenu;
 }
 
