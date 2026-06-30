@@ -34,6 +34,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends libboost-dev \
     && mkdir -p /opt/boost/include && ln -s /usr/include/boost /opt/boost/include/boost \
     && rm -rf /var/lib/apt/lists/*
 
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+SHELL ["/bin/bash", "-c"]
+
 # Build Qt from source with JSPI (JavaScript Promise Integration)
 # JSPI enables synchronous calls (QDialog::exec, QMenu::exec, QEventLoop::exec)
 # to yield to the browser event loop on wasm without code transformations.
@@ -61,11 +66,6 @@ RUN source /opt/emsdk/emsdk_env.sh \
     && cmake --build . --parallel $(nproc) \
     && cmake --install . \
     && rm -rf /opt/Qt/${QT_VERSION}/Src/qtsvg
-
-ENV QT_WASM_PATH=/opt/Qt/${QT_VERSION}/wasm_jspi
-
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
 
 WORKDIR /work
 ENTRYPOINT ["/entrypoint.sh"]
