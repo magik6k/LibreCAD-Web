@@ -49,14 +49,15 @@ SHELL ["/bin/bash", "-c"]
 #
 # Qt's toolchain sets -sASYNCIFY -Os via INTERFACE_LINK_OPTIONS automatically.
 #
-# Patch: release pointer capture when a popup window becomes visible.
-# Without this, pointermove events are captured by the parent window's canvas
-# and never reach the popup menu, causing hover/focus to not work on menus.
+# Patch: deliver mouse events to the correct popup window when popups are open.
+# Popup canvases have pointer-events:none so events fall through to the main
+# canvas. Qt's popup routing delivers to the first popup but not submenus.
+# This patch checks if the mouse is inside a popup window and redirects the
+# event, mimicking desktop Qt's mouse grab behavior.
 COPY patch-qt-popup-pointer.sh /tmp/patch-qt-popup-pointer.sh
 RUN chmod +x /tmp/patch-qt-popup-pointer.sh \
     && /tmp/patch-qt-popup-pointer.sh \
         /opt/Qt/${QT_VERSION}/Src/qtbase/src/plugins/platforms/wasm/qwasmwindowclientarea.cpp \
-        /opt/Qt/${QT_VERSION}/Src/qtbase/src/plugins/platforms/wasm/qwasmwindow.cpp \
     && rm /tmp/patch-qt-popup-pointer.sh
 
 RUN source /opt/emsdk/emsdk_env.sh \
