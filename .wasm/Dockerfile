@@ -49,16 +49,11 @@ SHELL ["/bin/bash", "-c"]
 #
 # Qt's toolchain sets -sASYNCIFY -Os via INTERFACE_LINK_OPTIONS automatically.
 #
-# Patch: deliver mouse events to the correct popup window when popups are open.
-# Popup canvases have pointer-events:none so events fall through to the main
-# canvas. Qt's popup routing delivers to the first popup but not submenus.
-# This patch checks if the mouse is inside a popup window and redirects the
-# event, mimicking desktop Qt's mouse grab behavior.
-COPY patch-qt-popup-pointer.sh /tmp/patch-qt-popup-pointer.sh
-RUN chmod +x /tmp/patch-qt-popup-pointer.sh \
-    && /tmp/patch-qt-popup-pointer.sh \
-        /opt/Qt/${QT_VERSION}/Src/qtbase/src/plugins/platforms/wasm/qwasmwindowclientarea.cpp \
-    && rm /tmp/patch-qt-popup-pointer.sh
+# NOTE: No Qt source patches. Investigation (see git history) showed that
+# nested/second-level popup menus work correctly in stock Qt 6.8.3 built with
+# QT_EMSCRIPTEN_ASYNCIFY=1. Earlier "fix" patches to the wasm event routing
+# were based on a misdiagnosis (testing a submenu whose items were legitimately
+# disabled) and actually broke nested menu hover; they have been removed.
 
 RUN source /opt/emsdk/emsdk_env.sh \
     && cd /opt/Qt/${QT_VERSION}/Src/qtbase \
