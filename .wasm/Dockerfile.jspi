@@ -86,6 +86,33 @@ RUN f=/opt/Qt/${QT_VERSION}/Src/qtbase/src/corelib/platform/wasm/qstdweb.cpp \
     && sed -i 's|\.function("handleEvent", &EventListener::handleEvent);|.function("handleEvent", \&EventListener::handleEvent, emscripten::async());|' "$f" \
     && grep -n "handleEvent" "$f"
 
+# --- Backing-store pixel-format patch (rendering performance) ----------------
+# QWasmBackingStore uses QImage::Format_RGBA8888 (straight alpha) because the
+# bytes are handed to the HTML canvas via putImageData/ImageData, which expects
+# non-premultiplied RGBA. But RGBA8888 is not one of Qt's raster fast-path
+# destination formats: every composite into it (e.g. LibreCAD blitting its
+# ARGB32-premultiplied drawing layers each frame) falls back to the generic
+# 64-bit blend path (blend_untransformed_generic_rgb64 + fetch/storeRGBA8888<->
+# RGBA64), which dominates frame time and drops the canvas to a few fps at
+# HiDPI/large sizes.
+#
+# Switch the backing store to Format_ARGB32_Premultiplied -- Qt's most optimized
+# raster format, matching the ARGB32PM QPixmaps that widgets (and LibreCAD's
+# render layers) use, so composites hit the SIMD qt_blend_argb32_on_argb32 fast
+# path. The straight-alpha RGBA8888 bytes the canvas needs are produced with a
+# single convertToFormat() at flush time (updateTexture), replacing N slow
+# per-composite conversions with one cheap per-frame conversion.
+RUN f=/opt/Qt/${QT_VERSION}/Src/qtbase/src/plugins/platforms/wasm/qwasmbackingstore.cpp \
+    && grep -q 'QImage::Format format = QImage::Format_RGBA8888;' "$f" \
+    && grep -q 'dom::drawImageToWebImageDataArray(m_image, m_webImageDataArray, dirtyRect);' "$f" \
+    && sed -i \
+        -e 's|    QImage::Format format = QImage::Format_RGBA8888;|    QImage::Format format = QImage::Format_ARGB32_Premultiplied;|' \
+        -e 's|    for (const QRect \&dirtyRect : clippedDpiScaledRegion)|    const QImage rgbaImage = m_image.format() == QImage::Format_RGBA8888 ? m_image : m_image.convertToFormat(QImage::Format_RGBA8888);\n    for (const QRect \&dirtyRect : clippedDpiScaledRegion)|' \
+        -e 's|        dom::drawImageToWebImageDataArray(m_image, m_webImageDataArray, dirtyRect);|        dom::drawImageToWebImageDataArray(rgbaImage, m_webImageDataArray, dirtyRect);|' \
+        "$f" \
+    && echo "=== qwasmbackingstore.cpp after patch ===" \
+    && grep -n "Format_ARGB32_Premultiplied\|rgbaImage\|convertToFormat" "$f"
+
 # Build Qt 6.9 for wasm with JSPI (QT_EMSCRIPTEN_ASYNCIFY=2) + native wasm
 # exceptions. Qt's toolchain emits -sJSPI and -fwasm-exceptions via
 # INTERFACE_LINK_OPTIONS/INTERFACE_COMPILE_OPTIONS on the imported targets.
