@@ -555,8 +555,22 @@ bool QG_GraphicView::invokeContextMenuForMouseEvent(QMouseEvent* e) {
                 result = true;
             }
             else {
+#ifdef __EMSCRIPTEN__
+                // On the Emscripten/wasm (Asyncify) platform, QMenu::exec()
+                // runs a *nested* event loop. Popup submenus that are created
+                // inside that nested loop never receive mouse move/click events
+                // (only keyboard), so second-level context menus can't be used
+                // with the mouse. Show the menu non-blocking with popup() so it
+                // and its submenus run in the main event loop, where mouse
+                // events are delivered correctly. The menu deletes itself on
+                // close, so we must not delete it below.
+                contextMenu->setAttribute(Qt::WA_DeleteOnClose);
+                contextMenu->popup(mapToGlobal(e->pos()));
+                return true;
+#else
                 contextMenu->exec(mapToGlobal(e->pos()));
                 result = true;
+#endif
             }
         }
         delete contextMenu;
