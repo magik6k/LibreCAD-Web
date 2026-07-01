@@ -25,11 +25,11 @@ new = """    if (visible) {
         if (window()->flags().testFlag(Qt::Popup)) {
             emscripten::val doc = emscripten::val::global("document");
             emscripten::val active = doc["activeElement"];
-            if (active.isArray() || !active.isUndefined()) {
+            if (!active.isUndefined()) {
                 auto tagName = active["tagName"];
                 if (!tagName.isUndefined() && tagName.as<std::string>() == "CANVAS") {
                     for (int i = 1; i <= 10; ++i) {
-                        try { active.call<void>("releasePointerCapture", i); } catch (...) {}
+                        active.call<void>("releasePointerCapture", i);
                     }
                 }
             }
