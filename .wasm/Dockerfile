@@ -54,7 +54,9 @@ SHELL ["/bin/bash", "-c"]
 # and never reach the popup menu, causing hover/focus to not work on menus.
 COPY patch-qt-popup-pointer.sh /tmp/patch-qt-popup-pointer.sh
 RUN chmod +x /tmp/patch-qt-popup-pointer.sh \
-    && /tmp/patch-qt-popup-pointer.sh /opt/Qt/${QT_VERSION}/Src/qtbase/src/plugins/platforms/wasm/qwasmwindow.cpp \
+    && /tmp/patch-qt-popup-pointer.sh \
+        /opt/Qt/${QT_VERSION}/Src/qtbase/src/plugins/platforms/wasm/qwasmwindowclientarea.cpp \
+        /opt/Qt/${QT_VERSION}/Src/qtbase/src/plugins/platforms/wasm/qwasmwindow.cpp \
     && rm /tmp/patch-qt-popup-pointer.sh
 
 RUN source /opt/emsdk/emsdk_env.sh \
