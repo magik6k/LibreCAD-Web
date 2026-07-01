@@ -48,6 +48,15 @@ SHELL ["/bin/bash", "-c"]
 # context menus, dialogs from dialogs) fail.
 #
 # Qt's toolchain sets -sASYNCIFY -Os via INTERFACE_LINK_OPTIONS automatically.
+#
+# Patch: release pointer capture when a popup window becomes visible.
+# Without this, pointermove events are captured by the parent window's canvas
+# and never reach the popup menu, causing hover/focus to not work on menus.
+COPY patch-qt-popup-pointer.sh /tmp/patch-qt-popup-pointer.sh
+RUN chmod +x /tmp/patch-qt-popup-pointer.sh \
+    && /tmp/patch-qt-popup-pointer.sh /opt/Qt/${QT_VERSION}/Src/qtbase/src/plugins/platforms/wasm/qwasmwindow.cpp \
+    && rm /tmp/patch-qt-popup-pointer.sh
+
 RUN source /opt/emsdk/emsdk_env.sh \
     && cd /opt/Qt/${QT_VERSION}/Src/qtbase \
     && ./configure \
