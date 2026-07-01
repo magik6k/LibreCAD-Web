@@ -71,6 +71,7 @@
 #endif
 #ifdef Q_OS_WASM
 #include "lc_wasm_pdf_export.h"
+#include <emscripten.h>
 #endif
 #include "lc_plugininvoker.h"
 #include "lc_qtstatusbarmanager.h"
@@ -878,25 +879,19 @@ void QC_ApplicationWindow::slotFileNewFromDefaultTemplate() {
     newDrawingFromTemplate(templateFileName);
 }
 
+#ifdef Q_OS_WASM
+// Defined below: browser file picker -> MEMFS -> onReady(path). Used by the
+// file-open/new-from-template/import slots (see the definition for why Qt's
+// getOpenFileContent() is bypassed on the JSPI build).
+static void wasmPickFileToMemfs(std::function<void(const QString &)> onReady);
+#endif
+
 void QC_ApplicationWindow::slotFileNewFromTemplate() {
 #ifdef Q_OS_WASM
-    // On wasm the browser file picker delivers file contents asynchronously;
-    // the post-loading geometry restore below depends on locals that would
-    // dangle across the callback. Defer the full async conversion to Phase 6.
-    QFileDialog::getOpenFileContent("DXF Files (*.dxf *.DXF)",
-        [this](const QString &fileName, const QByteArray &content) {
-            if (content.isEmpty()) return;
-            const QString baseName = QFileInfo(fileName).fileName();
-            const QString tempPath = "/tmp/" + baseName;
-            {
-                QFile f(tempPath);
-                if (!f.open(QIODevice::WriteOnly)) return;
-                f.write(content);
-                f.close();
-            }
-            QC_MDIWindow *w = nullptr;
-            newDrawingFromTemplate(tempPath, w);
-        });
+    wasmPickFileToMemfs([this](const QString &path) {
+        QC_MDIWindow *w = nullptr;
+        newDrawingFromTemplate(path, w);
+    });
 #else
     QString fileName = m_dlgHelpr->requestDrawingFileName().first;
     if (fileName.isEmpty()) {
@@ -947,24 +942,73 @@ void QC_ApplicationWindow::slotFileNewFromTemplate() {
 /**
  * Menu file -> open.
  */
+#ifdef Q_OS_WASM
+// On the JSPI wasm build, Qt's QFileDialog::getOpenFileContent() delivers an
+// unfilled (garbage) buffer -- its chunked FileReader content copy does not
+// populate the QByteArray. Instead we pick the file in JavaScript, read its
+// bytes there and write them straight into the Emscripten MEMFS filesystem
+// (FS.writeFile, which copies correctly), then open by path.
+namespace {
+// Set immediately before triggering the JS picker; invoked (queued onto the Qt
+// event loop, i.e. a WebAssembly.promising frame) once the file is in MEMFS.
+std::function<void(const QString &)> g_wasmFileReadyCb;
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void lc_wasm_file_ready(const char *cpath)
+{
+    const QString path = QString::fromUtf8(cpath);
+    auto cb = g_wasmFileReadyCb;
+    QMetaObject::invokeMethod(qApp, [path, cb]() {
+        if (cb) cb(path);
+    }, Qt::QueuedConnection);
+}
+
+// Show a browser file picker, copy the chosen file into MEMFS under /tmp, then
+// call onReady(path) on the Qt event loop. showOpenFilePicker() is invoked
+// synchronously at the start of the async function so it inherits the click's
+// user activation; a hidden <input> is used as a fallback.
+static void wasmPickFileToMemfs(std::function<void(const QString &)> onReady)
+{
+    g_wasmFileReadyCb = std::move(onReady);
+    EM_ASM({
+        (async function() {
+            let file = null;
+            try {
+                if (typeof window.showOpenFilePicker === 'function') {
+                    const handles = await window.showOpenFilePicker({ multiple: false });
+                    file = await handles[0].getFile();
+                } else {
+                    file = await new Promise(function(resolve) {
+                        const inp = document.createElement('input');
+                        inp.type = 'file';
+                        inp.accept = '.dxf,.DXF,.dwg,.DWG,.cxf,.lff,.jww';
+                        inp.style.display = 'none';
+                        inp.onchange = function() { resolve(inp.files && inp.files[0] ? inp.files[0] : null); };
+                        document.body.appendChild(inp);
+                        inp.click();
+                    });
+                }
+            } catch (e) { return; /* user cancelled */ }
+            if (!file) return;
+            let buf;
+            try { buf = new Uint8Array(await file.arrayBuffer()); }
+            catch (e) { console.error('[LibreCAD] reading file failed', e); return; }
+            const path = '/tmp/' + file.name;
+            try {
+                try { FS.mkdir('/tmp'); } catch (e) { /* exists */ }
+                FS.writeFile(path, buf);
+            } catch (e) { console.error('[LibreCAD] FS.writeFile failed', e); return; }
+            Module.ccall('lc_wasm_file_ready', null, ['string'], [path]);
+        })();
+    });
+}
+#endif
+
 void QC_ApplicationWindow::slotFileOpen() {
 #ifdef Q_OS_WASM
-    // On wasm the browser file picker delivers file contents asynchronously.
-    // Write the picked bytes into a MEMFS temp file and feed its path into the
-    // existing document loader.
-    QFileDialog::getOpenFileContent("DXF Files (*.dxf *.DXF)",
-        [this](const QString &fileName, const QByteArray &content) {
-            if (content.isEmpty()) return;
-            const QString baseName = QFileInfo(fileName).fileName();
-            const QString tempPath = "/tmp/" + baseName;
-            {
-                QFile f(tempPath);
-                if (!f.open(QIODevice::WriteOnly)) return;
-                f.write(content);
-                f.close();
-            }
-            openFile(tempPath, RS2::FormatUnknown);
-        });
+    wasmPickFileToMemfs([this](const QString &path) {
+        openFile(path, RS2::FormatUnknown);
+    });
 #else
     QPair<QString, RS2::FormatType> info = m_dlgHelpr->requestDrawingFileName(RS2::FormatUnknown);
     QString fileName = info.first;
@@ -1669,30 +1713,21 @@ void QC_ApplicationWindow::slotImportBlock() {
     }
 
 #ifdef Q_OS_WASM
-    // On wasm the browser picker delivers content asynchronously; write it to
-    // a MEMFS temp file and feed the path into the library-insert action.
-    QFileDialog::getOpenFileContent("DXF Files (*.dxf *.DXF)",
-        [this](const QString &fileName, const QByteArray &content) {
-            if (content.isEmpty()) return;
-            if (m_actionHandler == nullptr) return;
-            const QString baseName = QFileInfo(fileName).fileName();
-            const QString tempPath = "/tmp/" + baseName;
-            {
-                QFile f(tempPath);
-                if (!f.open(QIODevice::WriteOnly)) return;
-                f.write(content);
-                f.close();
-            }
-            std::shared_ptr<RS_ActionInterface> a =
-                m_actionHandler->setCurrentAction(RS2::ActionLibraryInsert);
-            if (a) {
-                auto action = static_cast<RS_ActionLibraryInsert*>(a.get());
-                action->setFile(tempPath);
-            } else {
-                RS_DEBUG->print(RS_Debug::D_ERROR,"QC_ApplicationWindow::slotImportBlock:"
-                                "Cannot create action RS_ActionLibraryInsert");
-            }
-        });
+    // Pick the file in the browser, copy it into MEMFS, then feed the path into
+    // the library-insert action. (Qt's getOpenFileContent() delivers a garbage
+    // buffer on the JSPI build -- see wasmPickFileToMemfs.)
+    wasmPickFileToMemfs([this](const QString &tempPath) {
+        if (m_actionHandler == nullptr) return;
+        std::shared_ptr<RS_ActionInterface> a =
+            m_actionHandler->setCurrentAction(RS2::ActionLibraryInsert);
+        if (a) {
+            auto action = static_cast<RS_ActionLibraryInsert*>(a.get());
+            action->setFile(tempPath);
+        } else {
+            RS_DEBUG->print(RS_Debug::D_ERROR,"QC_ApplicationWindow::slotImportBlock:"
+                            "Cannot create action RS_ActionLibraryInsert");
+        }
+    });
 #else
     QString dxfPath  = m_dlgHelpr->requestDrawingFileName().first;
     if (dxfPath.isEmpty()) {

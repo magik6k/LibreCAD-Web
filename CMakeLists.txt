@@ -1712,6 +1712,11 @@ if(EMSCRIPTEN)
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/fonts@/librecad/support/fonts"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/librecad/support/patterns@/librecad/support/patterns"
         "SHELL:--pre-js ${CMAKE_SOURCE_DIR}/.wasm/prejs.js"
+        # Link the IDBFS JavaScript filesystem so prejs.js can mount an
+        # IndexedDB-backed filesystem at the QSettings dir for persistence.
+        # Without -lidbfs.js the IDBFS object is undefined at runtime and
+        # prejs.js logs "IDBFS unavailable; settings will not persist."
+        "-lidbfs.js"
     )
     # Wasm's default stack (Qt sets 5MB on the Qt6::Platform INTERFACE
     # imported target) is too small for Qt's event dispatch + widget
@@ -1732,6 +1737,12 @@ if(EMSCRIPTEN)
         message(WARNING "WASM: Qt6::Platform INTERFACE_LINK_OPTIONS not found; "
             "stack override ineffective - File->New may overflow.")
     endif()
+    # Export ccall so JavaScript (the file-open bridge in slotFileOpen) can call
+    # the lc_wasm_file_ready() C entry point. Qt merges QT_WASM_EXTRA_EXPORTED_METHODS
+    # with its own defaults. The LC_WASM_DEBUG block below overrides this to also
+    # add stackTrace; both include ccall.
+    set_target_properties(librecad PROPERTIES
+        QT_WASM_EXTRA_EXPORTED_METHODS "ccall,cwrap")
     # Debug/profiling build: preserve function names in wasm for readable
     # stack traces in browser DevTools. Enable with -DLC_WASM_DEBUG=ON.
     # --profiling-funcs preserves C++ function names in the wasm binary so
