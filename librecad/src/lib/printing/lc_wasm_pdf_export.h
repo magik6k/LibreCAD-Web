@@ -33,12 +33,23 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 // with `#ifdef Q_OS_WASM`, so on desktop this header is a no-op.
 
 class QC_MDIWindow;
+class QByteArray;
+class QString;
 
 namespace LC_Printing
 {
     // Export the drawing in `mdiWindow` to a PDF and trigger a browser
     // download via QFileDialog::saveFileContent().  No-op on non-wasm targets.
     void WasmExportPDF(QC_MDIWindow &mdiWindow);
+}
+
+namespace lc_wasm
+{
+    // Trigger a browser download of `data` as `fileName`. Implemented in JS
+    // (Blob + <a download>) instead of QFileDialog::saveFileContent(), which on
+    // the JSPI build prefers showSaveFilePicker() + a chunked writable-stream
+    // write that does not reliably deliver the bytes. No-op on non-wasm targets.
+    void downloadData(const QByteArray &data, const QString &fileName);
 }
 
 #endif // LC_WASM_PDF_EXPORT_H

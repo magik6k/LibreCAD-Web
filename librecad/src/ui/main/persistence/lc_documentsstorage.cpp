@@ -37,6 +37,9 @@
 #include "rs_graphic.h"
 #include "rs_graphicview.h"
 #include "rs_settings.h"
+#ifdef Q_OS_WASM
+#include "lc_wasm_pdf_export.h" // lc_wasm::downloadData
+#endif
 
 LC_DocumentsStorage::LC_DocumentsStorage() = default;
 
@@ -48,6 +51,13 @@ bool LC_DocumentsStorage::saveDocument(RS_Document* document, RS_GraphicView * g
         document->setGraphicView(graphicView);
         RS_Graphic* graphic = document->getGraphic();
         auto fileName = graphic->getFilename();
+#ifdef Q_OS_WASM
+        // On wasm the filesystem is an ephemeral in-memory MEMFS, so "Save"
+        // must always hand the file back to the user as a browser download
+        // (using the current name, if any, as the hint) -- writing silently to
+        // MEMFS would be lost on reload.
+        result = doSaveGraphicAs(graphic, graphicView, cancelled, fileName);
+#else
         if (fileName.isEmpty()) {
             result = doSaveGraphicAs(graphic, graphicView, cancelled);
         } else {
@@ -59,6 +69,7 @@ bool LC_DocumentsStorage::saveDocument(RS_Document* document, RS_GraphicView * g
             result = doSave(graphic, true);
             QApplication::restoreOverrideCursor();
         }
+#endif
     }
     return result;
 }
@@ -83,7 +94,11 @@ bool LC_DocumentsStorage::doSaveGraphicAs(RS_Graphic* graphic, RS_GraphicView *g
         if (f.open(QIODevice::ReadOnly)) {
             QByteArray data = f.readAll();
             f.close();
-            QFileDialog::saveFileContent(data, downloadName);
+            // Download via JS Blob + <a download> rather than
+            // QFileDialog::saveFileContent(), which on the JSPI build prefers
+            // showSaveFilePicker() + a chunked writable-stream write that does
+            // not reliably deliver the bytes.
+            lc_wasm::downloadData(data, downloadName);
         }
     }
     return result;

@@ -1460,7 +1460,7 @@ void QC_ApplicationWindow::slotFilePrint(bool printPDF) {
 #  ifdef Q_OS_WASM
         // Wasm has no QPrinter/QPrintDialog (no PrintSupport); render the
         // drawing to a QPdfWriter-backed QByteArray and trigger a browser
-        // download via QFileDialog::saveFileContent.
+        // download.
         LC_Printing::WasmExportPDF(*w);
 #  else
         PrinterType type = printPDF ? PrinterType::PDF : PrinterType::Printer;

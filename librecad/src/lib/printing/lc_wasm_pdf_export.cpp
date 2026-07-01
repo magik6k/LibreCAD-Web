@@ -32,11 +32,15 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include <QApplication>
 #include <QBuffer>
+#include <QByteArray>
 #include <QFileDialog>
 #include <QMarginsF>
 #include <QPageLayout>
 #include <QPageSize>
 #include <QPdfWriter>
+#include <QString>
+
+#include <emscripten.h>
 
 #include "lc_graphicviewport.h"
 #include "lc_printpreviewview.h"
@@ -77,6 +81,34 @@ QPageSize::PageSizeId rsToQtPaperFormat(RS2::PaperFormat paper)
 }
 
 } // namespace
+
+namespace lc_wasm {
+
+void downloadData(const QByteArray &data, const QString &fileName)
+{
+    const QByteArray nameUtf8 = fileName.toUtf8();
+    // Copy the bytes out of the (possibly growable) wasm heap into a JS Blob and
+    // click a synthetic <a download> link. Runs synchronously within the calling
+    // user gesture so the browser allows the download.
+    EM_ASM({
+        const ptr = $0;
+        const size = $1;
+        const name = UTF8ToString($2);
+        const bytes = HEAPU8.slice(ptr, ptr + size); // detached copy
+        const blob = new Blob([bytes], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name || 'drawing.dxf';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
+    }, reinterpret_cast<uintptr_t>(data.constData()), (int)data.size(), nameUtf8.constData());
+}
+
+} // namespace lc_wasm
 
 namespace LC_Printing {
 
@@ -201,10 +233,8 @@ void WasmExportPDF(QC_MDIWindow &mdiWindow)
         LC_SET("FileName", "librecad_export.pdf");
     }
 
-    // Trigger browser download. saveFileContent is async on wasm; the
-    // QByteArray must remain valid until the JS callback completes, which
-    // is guaranteed because pdfData is a local that outlives the call.
-    QFileDialog::saveFileContent(pdfData, "librecad_export.pdf");
+    // Trigger a browser download of the generated PDF.
+    lc_wasm::downloadData(pdfData, "librecad_export.pdf");
 }
 
 } // namespace LC_Printing
