@@ -1764,6 +1764,20 @@ if(EMSCRIPTEN)
             "$<TARGET_FILE_DIR:librecad>/librecad-logo.svg"
         COMMENT "Installing custom HTML shell + logo"
     )
+    # JSPI build only: patch the generated .js so timer/posted-event callbacks
+    # run in WebAssembly.promising frames (see .wasm/jspi_postprocess.py). This
+    # is required for Qt's nested-event-loop suspends (dialogs, comboboxes) that
+    # are triggered from QTimer slots. Gated on LC_WASM_JSPI so the classic
+    # Asyncify build (which has no WebAssembly.promising) is unaffected.
+    if(LC_WASM_JSPI)
+        add_custom_command(TARGET librecad POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E echo "Applying JSPI promising-frame patch to librecad.js"
+            COMMAND python3 "${CMAKE_SOURCE_DIR}/.wasm/jspi_postprocess.py"
+                "$<TARGET_FILE_DIR:librecad>/librecad.js"
+            COMMENT "JSPI: wrapping timer/async callbacks in WebAssembly.promising"
+            VERBATIM
+        )
+    endif()
 else()
     target_link_libraries(librecad PRIVATE
        librecad_lib
